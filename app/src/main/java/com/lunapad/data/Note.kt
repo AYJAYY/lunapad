@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.lunapad.doc.MarkdownCodec
 
 /** A note. The title is simply the first line of [body]. */
 @Entity(tableName = "notes", indices = [Index(value = ["uuid"], unique = true)])
@@ -22,18 +23,11 @@ data class Note(
     val title: String get() = titleOf(body)
     /** The next couple of lines, as plain text (no Markdown symbols). */
     val preview: String
-        get() = body.lineSequence().drop(1).map { plain(it.trim().replace(Regex("^([#>-]+ |[☐☑] )"), "")) }
+        get() = body.lineSequence().drop(1).map { MarkdownCodec.plainLine(it).trim() }
             .filter { it.isNotBlank() }.take(2).joinToString("  ")
 
     companion object {
-        fun titleOf(body: String) = plain(body.lineSequence().first().trim().trimStart('#', ' ')).trim().ifBlank { "New note" }
-
-        private val inlineMarks = listOf(
-            Regex("""\*\*(.*?)\*\*"""), Regex("""~~(.*?)~~"""), Regex("""`([^`]*)`"""),
-            Regex("""(?<![*\w])\*(?!\*)(.+?)(?<!\*)\*(?![*\w])"""), Regex("""(?<!\w)_([^_]*)_(?!\w)"""),
-        )
-        /** Strips inline Markdown (bold, italic, strike, code) down to its text. */
-        fun plain(s: String) = inlineMarks.fold(s) { acc, re -> re.replace(acc, "$1") }
+        fun titleOf(body: String) = MarkdownCodec.plainLine(body.lineSequence().first()).trim().ifBlank { "New note" }
     }
 }
 

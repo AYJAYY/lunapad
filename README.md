@@ -14,7 +14,8 @@ A fast, simple notes app for Android, dressed in the Windows XP "Luna" look.
 - **Instant search** over every note (SQLite full-text search)
 - **Pinned + recent**, no folders to manage
 - **The first line is the title**, shown large
-- **Formatting that looks like formatting**: bold, italic, strikethrough, code, headings, bullets, quotes and tappable checklists. Notes are stored as plain Markdown; tick *Markdown* in the editor to see the source.
+- **A real rich-text editor**, like modern Notepad: bold, italic, underline, strikethrough, code, three heading sizes, bullets, numbered lists, tappable checklists, quotes, tables and clickable links. You never see a formatting symbol, and backspace can't break anything.
+- **Plain Markdown under the hood**: notes are saved as Markdown, so search, backups and *Share as Markdown* stay portable. *Share as text* sends a clean copy.
 - **Undo / redo**, autosave, swipe to pin or delete (with undo)
 - **Export / import** a JSON backup
 - Light (Luna Blue) and dark (Royale Noir) themes
@@ -45,7 +46,8 @@ Without it, `assembleRelease` produces an unsigned APK.
 
 - `data/`: Room database, full-text search, backup format
 - `ui/list/`: note list, search, swipe actions
-- `ui/editor/`: editor, Markdown parsing (`Markup.kt`), live styling, formatting logic
+- `doc/`: the document model (`Doc.kt`), the editing engine (`RichEdit.kt`) and Markdown load/save (`MarkdownCodec.kt`), plain Kotlin with unit tests
+- `ui/editor/`: the editor screen, the styled text field with list markers in the margin, and tables
 - `ui/theme/`: Luna palette and the XP controls (buttons, title bar, balloons, toolbar)
 
 Windows XP is a trademark of Microsoft. Lunapad is an independent project inspired by its look; it contains no Microsoft code or assets.

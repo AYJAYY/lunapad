@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
  * Pressed shows XP's orange "hot" ring; [active] shows the blue default-button ring (used for Pinned).
  */
 @Composable
-fun XpButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false) {
+fun XpButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false, compact: Boolean = false) {
     val c = Luna.colors
     val shape = RoundedCornerShape(3.dp)
     val source = remember { MutableInteractionSource() }
@@ -47,7 +47,7 @@ fun XpButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
     val body = if (pressed) Brush.verticalGradient(0f to c.buttonBottom, 0.3f to c.buttonMid, 1f to c.buttonMid)
     else Brush.verticalGradient(0f to c.buttonTop, 0.8f to c.buttonMid, 1f to c.buttonBottom)
     Box(
-        modifier.height(32.dp).defaultMinSize(minWidth = 64.dp)
+        modifier.height(if (compact) 28.dp else 32.dp).defaultMinSize(minWidth = if (compact) 0.dp else 64.dp)
             .clip(shape)
             .background(body)
             .drawBehind {
@@ -66,10 +66,10 @@ fun XpButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
             }
             .border(1.dp, c.buttonBorder, shape)
             .clickable(source, null, onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = if (compact) 9.dp else 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = TextStyle(color = c.buttonText, fontSize = 14.sp))
+        Text(label, style = TextStyle(color = c.buttonText, fontSize = if (compact) 12.sp else 14.sp), maxLines = 1)
     }
 }
 
@@ -201,16 +201,26 @@ fun XpBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Flat XP toolbar button; shows the blue "hot" box while pressed. */
+/**
+ * Flat XP toolbar button; shows the blue "hot" box while pressed. [active] is the latched "checked" state
+ * (like Word's B lighting up inside bold text).
+ */
 @Composable
-fun RowScope.XpToolbarButton(label: String, onClick: () -> Unit, style: TextStyle = TextStyle(), enabled: Boolean = true) {
+fun RowScope.XpToolbarButton(label: String, onClick: () -> Unit, style: TextStyle = TextStyle(), enabled: Boolean = true, active: Boolean = false) {
     val c = Luna.colors
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    val shape = RoundedCornerShape(3.dp)
     Box(
-        Modifier.weight(1f).height(38.dp).padding(horizontal = 1.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(3.dp))
-            .then(if (pressed) Modifier.background(c.toolHotFill).border(1.dp, c.toolHotBorder, RoundedCornerShape(3.dp)) else Modifier)
+        Modifier.weight(1f).height(36.dp).padding(horizontal = 1.dp, vertical = 2.dp)
+            .clip(shape)
+            .then(
+                when {
+                    pressed -> Modifier.background(c.toolHotFill).border(1.dp, c.toolHotBorder, shape)
+                    active && enabled -> Modifier.background(c.toolHotFill.copy(alpha = if (c.dark) 0.55f else 0.6f)).border(1.dp, c.toolHotBorder, shape)
+                    else -> Modifier
+                }
+            )
             .clickable(source, null, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

@@ -1,50 +1,55 @@
 package com.lunapad.ui.editor
 
 import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.lunapad.LunapadApp
 import com.lunapad.data.Note
+import com.lunapad.doc.*
 import com.lunapad.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** Which text field: a text block, or one cell of a table block. */
+private data class FieldId(val block: Int, val row: Int = -1, val col: Int = -1) {
+    val isCell get() = row >= 0
+}
+
+/** An undo step: the document, plus where the cursor was. */
+private data class Snapshot(val doc: Doc, val focus: FieldId?, val sel: TextRange)
 
 @Composable
 fun EditorScreen(uuid: String, isNew: Boolean, onClose: () -> Unit, onDeleted: (String) -> Unit) {
@@ -53,91 +58,174 @@ fun EditorScreen(uuid: String, isNew: Boolean, onClose: () -> Unit, onDeleted: (
     val app = ctx.applicationContext as LunapadApp
     val repo = app.repository
     val scope = app.appScope
-    val ui = rememberCoroutineScope()
 
     var loaded by remember { mutableStateOf(isNew) }
     var note by remember { mutableStateOf<Note?>(null) }
-    var tfv by remember { mutableStateOf(TextFieldValue("")) }
-    var lastSaved by remember { mutableStateOf("") }
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    // Where and when the last tap ended, to place the cursor correctly at the end of a title or heading.
-    val tapY = remember { floatArrayOf(0f) }
-    val tapAt = remember { longArrayOf(0L) }
-    val focus = remember { FocusRequester() }
+    var doc by remember { mutableStateOf(Doc.Empty) }
+    var savedDoc by remember { mutableStateOf(Doc.Empty) }
+    val values = remember { mutableStateMapOf<FieldId, TextFieldValue>() }
+    var focused by remember { mutableStateOf<FieldId?>(null) }
+    /** Styles for the next typed text after B/I/… with no selection; null = follow the text. */
+    var pending by remember { mutableStateOf<Set<InlineStyle>?>(null) }
+    var linkUrl by remember { mutableStateOf<String?>(null) }
+    var shareMenu by remember { mutableStateOf(false) }
+    val requesters = remember { HashMap<FieldId, FocusRequester>() }
+    var focusTarget by remember { mutableStateOf<Pair<FieldId, Int>?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
-    var showMd by remember { mutableStateOf(EditorPrefs.showMarkdown(ctx)) }
-    val markdown = remember(c, showMd) { MarkdownTransformation(c, showMd) }
-    val tapZone = with(LocalDensity.current) { 44.dp.toPx() }
+
+    fun requester(id: FieldId) = requesters.getOrPut(id) { FocusRequester() }
+    fun focusLater(id: FieldId) { focusTarget = id to ((focusTarget?.second ?: 0) + 1) }
+
+    fun rtOf(id: FieldId): RichText? = when (val b = doc.blocks.getOrNull(id.block)) {
+        is TextBlock -> if (id.isCell) null else b.rt
+        is TableBlock -> if (id.isCell) b.rows.getOrNull(id.row)?.getOrNull(id.col) else null
+        null -> null
+    }
+    fun valueOf(id: FieldId): TextFieldValue {
+        val rt = rtOf(id) ?: return TextFieldValue()
+        val v = values[id]
+        return if (v != null && v.text == rt.text) v
+        else TextFieldValue(rt.text, TextRange((v?.selection?.start ?: rt.text.length).coerceIn(0, rt.text.length)))
+    }
+    fun withField(d: Doc, id: FieldId, rt: RichText): Doc = when (val b = d.blocks[id.block]) {
+        is TextBlock -> d.replace(id.block, TextBlock(rt))
+        is TableBlock -> d.replace(id.block, RichEdit.setCell(b, id.row, id.col, rt))
+    }
 
     // Undo / redo. Typing is coalesced into bursts; toolbar actions are always their own step.
-    val undo = remember { ArrayDeque<TextFieldValue>() }
-    val redo = remember { ArrayDeque<TextFieldValue>() }
+    val undo = remember { ArrayDeque<Snapshot>() }
+    val redo = remember { ArrayDeque<Snapshot>() }
     var history by remember { mutableIntStateOf(0) }
     var lastPush by remember { mutableLongStateOf(0L) }
 
-    fun commit(new: TextFieldValue, structural: Boolean = false) {
-        if (new.text != tfv.text) {
+    fun snapshot() = Snapshot(doc, focused, focused?.let { valueOf(it).selection } ?: TextRange.Zero)
+    fun commit(new: Doc, structural: Boolean = false) {
+        if (new != doc) {
             val now = SystemClock.uptimeMillis()
-            if (structural || now - lastPush > 700) {
-                undo.addLast(tfv); if (undo.size > 200) undo.removeFirst()
-            }
+            if (structural || now - lastPush > 700) { undo.addLast(snapshot()); if (undo.size > 200) undo.removeFirst() }
             lastPush = if (structural) 0L else now
             redo.clear(); history++
         }
-        tfv = new
+        doc = new
     }
-    fun applyEdit(e: Edit) = commit(TextFieldValue(e.text, TextRange(e.start, e.end)), structural = true)
-    /** Formats the selection; in visual mode a selection never starts or ends on hidden syntax. */
-    fun wrap(marker: String) {
-        val (a, b) = if (showMd) tfv.selection.min to tfv.selection.max else Markup.trimSelection(Markup.kinds(tfv.text), tfv.selection.start, tfv.selection.end)
-        applyEdit(wrapSelection(tfv.text, a, b, marker))
+    fun restore(s: Snapshot) {
+        doc = s.doc; values.clear(); pending = null; linkUrl = null; history++
+        val f = s.focus
+        if (f != null && rtOf(f) != null) {
+            val len = rtOf(f)!!.text.length
+            values[f] = TextFieldValue(rtOf(f)!!.text, TextRange(s.sel.start.coerceIn(0, len), s.sel.end.coerceIn(0, len)))
+            focusLater(f)
+        }
     }
 
     LaunchedEffect(uuid) {
-        repo.get(uuid)?.let { note = it; tfv = TextFieldValue(it.body, TextRange(it.body.length)); lastSaved = it.body }
+        repo.get(uuid)?.let { note = it; doc = MarkdownCodec.parse(it.body); savedDoc = doc }
         loaded = true
     }
     // New notes: cursor blinking and keyboard up immediately.
-    LaunchedEffect(loaded) { if (loaded && isNew) { focus.requestFocus(); keyboard?.show() } }
+    LaunchedEffect(loaded) { if (loaded && isNew) { focusLater(FieldId(0)); keyboard?.show() } }
+    LaunchedEffect(focusTarget) {
+        val id = focusTarget?.first ?: return@LaunchedEffect
+        delay(30)
+        runCatching { requester(id).requestFocus() }
+    }
 
     fun saveNow() {
-        val text = tfv.text
-        if (text == lastSaved) return
-        lastSaved = text
-        scope.launch { repo.save(uuid, text) }
+        val d = doc
+        if (d == savedDoc) return
+        savedDoc = d
+        val body = MarkdownCodec.serialize(d)
+        scope.launch { repo.save(uuid, body) }
     }
-    LaunchedEffect(tfv.text) { if (loaded) { delay(350); saveNow() } }
+    LaunchedEffect(doc) { if (loaded) { delay(350); saveNow() } }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { saveNow() }
     DisposableEffect(Unit) { onDispose { saveNow() } }
 
-    fun onType(new: TextFieldValue) {
-        // A tap past the end of a title or heading reports the start of the next line (the two positions touch,
-        // since that line break isn't drawn). If the tap was on the title's line, keep the cursor there.
-        val p = new.selection.start
-        if (new.text == tfv.text && new.selection.collapsed && p > 0 && new.text[p - 1] == '\n' &&
-            SystemClock.uptimeMillis() - tapAt[0] < 500
-        ) layout?.let { l ->
-            val map = if (showMd) OffsetMapping.Identity else MarkupMapping(Markup.kinds(new.text))
-            val tapLine = l.getLineForVerticalPosition(tapY[0])
-            if (tapLine == l.getLineForOffset(map.originalToTransformed(p - 1)) && tapLine != l.getLineForOffset(map.originalToTransformed(p))) {
-                tfv = new.copy(selection = TextRange(p - 1))
-                return
-            }
+    fun onField(id: FieldId, incoming: TextFieldValue) {
+        val rt = rtOf(id) ?: return
+        val old = valueOf(id)
+        var new = incoming
+        if (id.isCell && new.text.contains('\n')) {
+            // Cells are single lines: Enter moves on to the next cell.
+            val before = new.text.substring(0, new.selection.start.coerceAtMost(new.text.length)).count { it == '\n' }
+            val stripped = new.text.replace("\n", "")
+            new = TextFieldValue(stripped, TextRange((new.selection.start - before).coerceIn(0, stripped.length)))
+            val t = doc.blocks[id.block] as TableBlock
+            val next = if (id.col + 1 < t.cols) id.copy(col = id.col + 1) else if (id.row + 1 < t.rows.size) id.copy(row = id.row + 1, col = 0) else null
+            next?.let(::focusLater)
         }
-        // Visual mode: backspace never eats invisible syntax on its own.
-        if (!showMd && tfv.selection.collapsed && new.selection.collapsed) {
-            Markup.fixBackspace(tfv.text, tfv.selection.start, new.text, new.selection.start, Markup.kinds(tfv.text))?.let {
-                commit(TextFieldValue(it.text, TextRange(it.start)))
-                return
-            }
+        if (new.text == rt.text) {
+            if (new.selection != old.selection) pending = null
+            values[id] = new
+            linkUrl = if (new.selection.collapsed) RichEdit.linkAt(rt, new.selection.start) else null
+            return
         }
-        val cont = if (new.selection.collapsed) continueList(tfv.text, new.text, new.selection.start) else null
-        commit(if (cont != null) TextFieldValue(cont.first, TextRange(cont.second)) else new)
+        val e = RichEdit.applyChange(rt, old.selection.start, old.selection.end, new.text, new.selection.start, new.selection.end, pending)
+        pending = null; linkUrl = null
+        values[id] = if (e.rt.text == new.text && e.selStart == new.selection.start && e.selEnd == new.selection.end) new
+        else TextFieldValue(e.rt.text, TextRange(e.selStart, e.selEnd))
+        commit(withField(doc, id, e.rt))
+    }
+
+    /** B, I, U, S, code: format the selection, or (with none) switch the style for what's typed next. */
+    fun inline(style: InlineStyle) {
+        val id = focused ?: return
+        val rt = rtOf(id) ?: return
+        val sel = valueOf(id).selection
+        if (sel.collapsed) {
+            val base = pending ?: RichEdit.typingStyles(rt, sel.start)
+            pending = if (style in base) base - style else base + style
+        } else commit(withField(doc, id, RichEdit.toggleStyle(rt, sel.start, sel.end, style)), structural = true)
+    }
+    /** Paragraph buttons (heading, lists, quote): text blocks only. */
+    fun paragraph(op: (RichText, Int, Int) -> RichText) {
+        val id = focused?.takeIf { !it.isCell } ?: return
+        val rt = rtOf(id) ?: return
+        val sel = valueOf(id).selection
+        commit(withField(doc, id, op(rt, sel.min, sel.max)), structural = true)
+    }
+    fun insertTable() {
+        val id = focused?.takeIf { !it.isCell } ?: return
+        val (d, t) = RichEdit.insertTable(doc, id.block, valueOf(id).selection.min)
+        values.clear(); commit(d, structural = true)
+        focusLater(FieldId(t, 0, 0))
+    }
+    fun tableOp(op: TableOp) {
+        val id = focused?.takeIf { it.isCell } ?: return
+        val t = doc.blocks[id.block] as? TableBlock ?: return
+        fun deleteTable() {
+            val (d, at) = RichEdit.deleteTable(doc, id.block)
+            values.clear(); commit(d, structural = true)
+            val f = FieldId(at.first)
+            values[f] = TextFieldValue((d.blocks[at.first] as TextBlock).rt.text, TextRange(at.second))
+            focusLater(f)
+        }
+        val changed = when (op) {
+            TableOp.AddRow -> RichEdit.addRow(t, id.row)
+            TableOp.AddColumn -> RichEdit.addColumn(t, id.col)
+            TableOp.RemoveRow -> RichEdit.removeRow(t, id.row) ?: return deleteTable()
+            TableOp.RemoveColumn -> RichEdit.removeColumn(t, id.col) ?: return deleteTable()
+            TableOp.Delete -> return deleteTable()
+        }
+        values.keys.filter { it.block == id.block }.forEach { values.remove(it) }
+        commit(doc.replace(id.block, changed), structural = true)
+        val target = when (op) {
+            TableOp.AddRow -> id.copy(row = id.row + 1)
+            TableOp.AddColumn -> id.copy(col = id.col + 1)
+            else -> FieldId(id.block, id.row.coerceAtMost(changed.rows.size - 1), id.col.coerceAtMost(changed.cols - 1))
+        }
+        focusLater(target)
     }
 
     val selColors = remember(c) { TextSelectionColors(c.selection, c.selection.copy(alpha = 0.3f)) }
+    val windowTitle = doc.firstText.text.substringBefore('\n').trim().ifBlank { "New note" }
 
-    val windowTitle = Note.titleOf(tfv.text)
+    // What the toolbar shows as "on".
+    val focusedRt = focused?.let(::rtOf)
+    val focusedSel = focused?.let { valueOf(it).selection } ?: TextRange.Zero
+    val active = if (focusedRt != null) RichEdit.activeStyles(focusedRt, focusedSel.start, focusedSel.end, pending) else emptySet()
+    val kind = if (focusedRt != null && focused?.isCell == false) focusedRt.paras[focusedRt.lineOf(focusedSel.min)].kind else null
+    val inText = focused?.isCell == false && focusedRt != null
 
     Column(Modifier.fillMaxSize().background(c.window).imePadding()) {
         LunaTitleBar {
@@ -147,15 +235,28 @@ fun EditorScreen(uuid: String, isNew: Boolean, onClose: () -> Unit, onDeleted: (
         // Command row on the cream window body, like a dialog's button strip.
         Row(
             Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(c.rebarTop, c.rebarBottom))).padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            XpCheckBox("Markdown", showMd, { showMd = it; EditorPrefs.setShowMarkdown(ctx, it) })
-            Spacer(Modifier.weight(1f))
-            XpButton("Share", {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, tfv.text)
-                ctx.startActivity(Intent.createChooser(send, null))
-            })
+            Box {
+                XpButton("Share", { shareMenu = true })
+                DropdownMenu(
+                    shareMenu, { shareMenu = false },
+                    containerColor = c.content, shape = RoundedCornerShape(0.dp), tonalElevation = 0.dp, shadowElevation = 4.dp,
+                    border = BorderStroke(1.dp, c.hairline),
+                ) {
+                    @Composable fun Item(label: String, text: () -> String) = DropdownMenuItem(
+                        text = { Text(label, color = c.text, fontSize = 14.sp) }, modifier = Modifier.height(40.dp),
+                        onClick = {
+                            shareMenu = false
+                            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text())
+                            ctx.startActivity(Intent.createChooser(send, null))
+                        },
+                    )
+                    Item("Share as text") { MarkdownCodec.plainText(doc) }
+                    Item("Share as Markdown") { MarkdownCodec.serialize(doc).trimEnd() }
+                }
+            }
             XpButton(if (note?.pinned == true) "Pinned" else "Pin", {
                 saveNow()
                 scope.launch { repo.togglePin(uuid); note = repo.get(uuid) }
@@ -168,102 +269,132 @@ fun EditorScreen(uuid: String, isNew: Boolean, onClose: () -> Unit, onDeleted: (
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.hairline))
 
-        // The page: a white text area sunk into the window with XP's blue-grey edge.
+        // The page: a white sheet sunk into the window with XP's blue-grey edge.
         Box(
             Modifier.weight(1f).fillMaxWidth().padding(8.dp)
                 .border(1.dp, c.fieldBorder)
                 .padding(1.dp)
                 .background(c.content),
         ) {
-            if (loaded) CompositionLocalProvider(LocalTextSelectionColors provides selColors) { BoxWithConstraints {
-                // The text area fills the page exactly, so short notes don't scroll and tapping blank space focuses the text.
-                val minText = maxHeight - 36.dp
-                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp)) {
-                    if (tfv.text.isEmpty()) Text(
-                        "Title", color = c.textSecondary.copy(alpha = 0.5f),
-                        style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 46.sp, lineHeightStyle = CENTERED),
-                    )
-                    BasicTextField(
-                        value = tfv,
-                        onValueChange = ::onType,
-                        textStyle = TextStyle(color = c.text, fontSize = 17.sp, lineHeight = 27.sp, lineHeightStyle = CENTERED),
-                        cursorBrush = SolidColor(c.text),
-                        visualTransformation = markdown,
-                        onTextLayout = { layout = it },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = minText).focusRequester(focus)
-                            .pointerInput(Unit) {
-                                // Watch taps in the early pass (the text field consumes them later) so a tap on a ☐ toggles it.
-                                awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                    val up = waitForUpOrCancellation(PointerEventPass.Initial)
-                                    if (up != null) { tapY[0] = up.position.y; tapAt[0] = SystemClock.uptimeMillis() }
-                                    if (up != null && down.position.x <= tapZone &&
-                                        (up.position - down.position).getDistance() < viewConfiguration.touchSlop
-                                    ) layout?.let { l ->
-                                        // The layout is of the visible text; convert back to a position in the stored text.
-                                        val shown = l.getOffsetForPosition(down.position)
-                                        val offset = if (showMd) shown else MarkupMapping(Markup.kinds(tfv.text)).transformedToOriginal(shown)
-                                        // The text field handles this same tap right after us with its old value,
-                                        // so apply the toggle a beat later, to the latest text.
-                                        ui.launch {
-                                            delay(40)
-                                            toggleCheckbox(tfv.text, offset)?.let { commit(tfv.copy(text = it), structural = true) }
+            if (loaded) CompositionLocalProvider(LocalTextSelectionColors provides selColors) {
+                BoxWithConstraints {
+                    val bodyStyle = TextStyle(color = c.text, fontSize = 17.sp, lineHeight = 27.sp, lineHeightStyle = CENTERED)
+                    val single = doc.blocks.size == 1
+                    val pageHeight = this.maxHeight
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
+                        doc.blocks.forEachIndexed { i, block ->
+                            key(i, block is TableBlock) {
+                                when (block) {
+                                    is TextBlock -> {
+                                        val id = FieldId(i)
+                                        Box {
+                                            if (i == 0 && single && block.rt.text.isEmpty()) Text(
+                                                "Title", color = c.textSecondary.copy(alpha = 0.5f),
+                                                style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 46.sp, lineHeightStyle = CENTERED),
+                                            )
+                                            RichTextField(
+                                                rt = block.rt,
+                                                value = valueOf(id),
+                                                onValueChange = { onField(id, it) },
+                                                colors = c,
+                                                textStyle = bodyStyle,
+                                                title = i == 0,
+                                                focusRequester = requester(id),
+                                                onFocused = { if (focused != id) { focused = id; pending = null } },
+                                                onToggleCheck = { line -> rtOf(id)?.let { commit(withField(doc, id, RichEdit.toggleCheck(it, line)), structural = true) } },
+                                                modifier = Modifier.fillMaxWidth().then(
+                                                    when {
+                                                        single -> Modifier.heightIn(min = pageHeight - 36.dp)
+                                                        i == doc.blocks.lastIndex -> Modifier.heightIn(min = 160.dp)
+                                                        else -> Modifier
+                                                    }
+                                                ),
+                                            )
                                         }
                                     }
+                                    is TableBlock -> TableView(
+                                        table = block,
+                                        focusedCell = focused?.takeIf { it.block == i && it.isCell }?.let { it.row to it.col },
+                                        valueOf = { r, col -> valueOf(FieldId(i, r, col)) },
+                                        requesterOf = { r, col -> requester(FieldId(i, r, col)) },
+                                        onCellChange = { r, col, v -> onField(FieldId(i, r, col), v) },
+                                        onCellFocused = { r, col -> val id = FieldId(i, r, col); if (focused != id) { focused = id; pending = null } },
+                                        onOp = ::tableOp,
+                                    )
                                 }
-                            },
+                            }
+                        }
+                    }
+                }
+            }
+            // Tapping into a link offers to open it, in an XP balloon.
+            linkUrl?.let { url ->
+                XpBalloon(
+                    url.removePrefix("https://").removePrefix("http://").let { if (it.length > 28) it.take(27) + "…" else it },
+                    Modifier.align(Alignment.BottomStart).padding(12.dp),
+                ) {
+                    Text(
+                        "Open link", color = c.link, fontSize = 14.sp, textDecoration = TextDecoration.Underline, maxLines = 1, overflow = TextOverflow.Clip,
+                        modifier = Modifier.clickable {
+                            linkUrl = null
+                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        },
                     )
                 }
-            } }
+            }
         }
 
         FormatBar(
             canUndo = history >= 0 && undo.isNotEmpty(), canRedo = history >= 0 && redo.isNotEmpty(),
-            onUndo = { undo.removeLastOrNull()?.let { redo.addLast(tfv); tfv = it; history++ } },
-            onRedo = { redo.removeLastOrNull()?.let { undo.addLast(tfv); tfv = it; history++ } },
-            onBold = { wrap("**") },
-            onItalic = { wrap("_") },
-            onStrike = { wrap("~~") },
-            onCode = { wrap("`") },
-            onHeading = { cycleHeading(tfv.text, tfv.selection.start).let(::applyEdit) },
-            onBullet = { applyEdit(toggleLinePrefix(tfv.text, tfv.selection.start, tfv.selection.end, "- ")) },
-            onCheck = { applyEdit(toggleLinePrefix(tfv.text, tfv.selection.start, tfv.selection.end, "$UNCHECKED ")) },
-            onQuote = { applyEdit(toggleLinePrefix(tfv.text, tfv.selection.start, tfv.selection.end, "> ")) },
+            onUndo = { undo.removeLastOrNull()?.let { redo.addLast(snapshot()); restore(it) } },
+            onRedo = { redo.removeLastOrNull()?.let { undo.addLast(snapshot()); restore(it) } },
+            active = active, kind = kind, inText = inText, hasFocus = focusedRt != null,
+            onInline = ::inline,
+            onHeading = { paragraph(RichEdit::cycleHeading) },
+            onKind = { k -> paragraph { rt, a, b -> RichEdit.toggleKind(rt, a, b, k) } },
+            onTable = ::insertTable,
         )
     }
 }
 
-/** XP toolbar (rebar) above the keyboard: grip, flat buttons that light up blue when pressed, etched separators. */
+/** XP toolbar (two rebar bands) above the keyboard: grip, flat buttons, etched separators. */
 @Composable
 private fun FormatBar(
     canUndo: Boolean, canRedo: Boolean, onUndo: () -> Unit, onRedo: () -> Unit,
-    onBold: () -> Unit, onItalic: () -> Unit, onStrike: () -> Unit, onCode: () -> Unit,
-    onHeading: () -> Unit, onBullet: () -> Unit, onCheck: () -> Unit, onQuote: () -> Unit,
+    active: Set<InlineStyle>, kind: ParaKind?, inText: Boolean, hasFocus: Boolean,
+    onInline: (InlineStyle) -> Unit, onHeading: () -> Unit, onKind: (ParaKind) -> Unit, onTable: () -> Unit,
 ) {
     val c = Luna.colors
-    Column {
+    @Composable fun Band(content: @Composable RowScope.() -> Unit) = Row(
+        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically, content = content,
+    )
+    Column(Modifier.background(Brush.verticalGradient(listOf(c.rebarTop, c.rebarBottom)))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.hairline))
         Box(Modifier.fillMaxWidth().height(1.dp).background(if (c.dark) Color(0xFF444444) else Color.White))
-        Row(
-            Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(c.rebarTop, c.rebarBottom)))
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            XpGrip()
-            XpToolbarButton("↶", onUndo, enabled = canUndo)
-            XpToolbarButton("↷", onRedo, enabled = canRedo)
-            XpSeparator()
-            XpToolbarButton("B", onBold, TextStyle(fontWeight = FontWeight.Bold))
-            XpToolbarButton("I", onItalic, TextStyle(fontStyle = FontStyle.Italic, fontFamily = FontFamily.Serif))
-            XpToolbarButton("S", onStrike, TextStyle(textDecoration = TextDecoration.LineThrough))
-            XpToolbarButton("‹›", onCode, TextStyle(fontFamily = FontFamily.Monospace))
-            XpSeparator()
-            XpToolbarButton("H", onHeading, TextStyle(fontWeight = FontWeight.Bold))
-            XpToolbarButton("•", onBullet)
-            XpToolbarButton("☐", onCheck)
-            XpToolbarButton("❝", onQuote)
+        Column(Modifier.navigationBarsPadding().padding(vertical = 3.dp)) {
+            Band {
+                XpGrip()
+                XpToolbarButton("↶", onUndo, enabled = canUndo)
+                XpToolbarButton("↷", onRedo, enabled = canRedo)
+                XpSeparator()
+                XpToolbarButton("B", { onInline(InlineStyle.Bold) }, TextStyle(fontWeight = FontWeight.Bold), hasFocus, InlineStyle.Bold in active)
+                XpToolbarButton("I", { onInline(InlineStyle.Italic) }, TextStyle(fontStyle = FontStyle.Italic, fontFamily = FontFamily.Serif), hasFocus, InlineStyle.Italic in active)
+                XpToolbarButton("U", { onInline(InlineStyle.Underline) }, TextStyle(textDecoration = TextDecoration.Underline), hasFocus, InlineStyle.Underline in active)
+                XpToolbarButton("S", { onInline(InlineStyle.Strike) }, TextStyle(textDecoration = TextDecoration.LineThrough), hasFocus, InlineStyle.Strike in active)
+                XpToolbarButton("‹›", { onInline(InlineStyle.Code) }, TextStyle(fontFamily = FontFamily.Monospace), hasFocus, InlineStyle.Code in active)
+            }
+            Band {
+                XpGrip()
+                val level = when (kind) { ParaKind.H1 -> "H1"; ParaKind.H2 -> "H2"; ParaKind.H3 -> "H3"; else -> "H" }
+                XpToolbarButton(level, onHeading, TextStyle(fontWeight = FontWeight.Bold), inText, kind?.isHeading == true)
+                XpToolbarButton("•", { onKind(ParaKind.Bullet) }, enabled = inText, active = kind == ParaKind.Bullet)
+                XpToolbarButton("1.", { onKind(ParaKind.Numbered) }, TextStyle(fontWeight = FontWeight.Bold), inText, kind == ParaKind.Numbered)
+                XpToolbarButton("☐", { onKind(ParaKind.Check) }, enabled = inText, active = kind == ParaKind.Check)
+                XpToolbarButton("❝", { onKind(ParaKind.Quote) }, enabled = inText, active = kind == ParaKind.Quote)
+                XpSeparator()
+                XpToolbarButton("⊞", onTable, enabled = inText)
+            }
         }
     }
 }
