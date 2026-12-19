@@ -2,7 +2,6 @@ package com.lunapad.ui.list
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -33,41 +34,44 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lunapad.data.Note
+import com.lunapad.ui.AboutBox
+import com.lunapad.ui.DisplayProperties
+import com.lunapad.ui.StartMenu
 import com.lunapad.ui.theme.*
 import java.time.*
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListScreen(vm: ListViewModel, themeMode: ThemeMode, onCycleTheme: () -> Unit, onOpen: (String) -> Unit, onNew: () -> Unit) {
+fun ListScreen(
+    vm: ListViewModel,
+    appearance: Appearance,
+    onPreviewAppearance: (Appearance) -> Unit,
+    onSaveAppearance: (Appearance) -> Unit,
+    onOpen: (String) -> Unit,
+    onNew: () -> Unit,
+) {
     val c = Luna.colors
     val notes by vm.notes.collectAsState()
     val query by vm.query.collectAsState()
     val lastDeleted by vm.lastDeleted.collectAsState()
     val message by vm.message.collectAsState()
+    val error by vm.error.collectAsState()
     var menu by remember { mutableStateOf(false) }
+    var display by remember { mutableStateOf<Appearance?>(null) }
+    var about by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::exportTo) }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::importFrom) }
 
-    Box(Modifier.fillMaxSize().lunaPane(c)) {
+    Box(Modifier.fillMaxSize()) {
+        // The desktop.
+        WallpaperView(appearance.wallpaper, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize()) {
             LunaTitleBar {
+                LunaLogo(30.dp)
                 TitleText("Lunapad")
-                Box {
-                    XpCaptionButton({ menu = true }, glyph = MenuGlyph)
-                    DropdownMenu(
-                        menu, { menu = false },
-                        containerColor = c.content, shape = RoundedCornerShape(0.dp), tonalElevation = 0.dp, shadowElevation = 4.dp,
-                        border = BorderStroke(1.dp, c.hairline),
-                    ) {
-                        @Composable fun Item(label: String, onClick: () -> Unit) =
-                            DropdownMenuItem(text = { Text(label, color = c.text, fontSize = 14.sp) }, onClick = onClick, modifier = Modifier.height(40.dp))
-                        Item(themeMode.label) { onCycleTheme() }
-                        HorizontalDivider(color = c.hairline, modifier = Modifier.padding(horizontal = 4.dp))
-                        Item("Export backup…") { menu = false; exporter.launch("lunapad-backup-${LocalDate.now()}.json") }
-                        Item("Import backup…") { menu = false; importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
-                    }
-                }
+                XpCaptionButton({ menu = true }, glyph = MenuGlyph)
                 StartButton(onNew)
             }
 
@@ -78,18 +82,23 @@ fun ListScreen(vm: ListViewModel, themeMode: ThemeMode, onCycleTheme: () -> Unit
             when {
                 list == null -> Unit
                 list.isEmpty() -> EmptyState(searching)
-                else -> LazyColumn(
-                    Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 110.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-                ) {
-                    itemsIndexed(list, key = { _, n -> n.uuid }) { index, note ->
-                        val first = index == 0 || (!searching && list[index - 1].pinned != note.pinned)
-                        if (first) XpTaskHeader(
-                            if (searching) "Results" else if (note.pinned) "Pinned" else "Notes",
-                            Modifier.padding(start = 10.dp, end = 10.dp, top = 12.dp),
-                        )
-                        SwipeRow(note, index, onOpen, vm)
+                else -> Box(Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        state = listState,
+                        contentPadding = PaddingValues(bottom = 110.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                    ) {
+                        itemsIndexed(list, key = { _, n -> n.uuid }) { index, note ->
+                            val first = index == 0 || (!searching && list[index - 1].pinned != note.pinned)
+                            val last = index == list.lastIndex || (!searching && list[index + 1].pinned != note.pinned)
+                            if (first) XpTaskHeader(
+                                if (searching) "Results" else if (note.pinned) "Pinned" else "Notes",
+                                Modifier.padding(start = 10.dp, end = 14.dp, top = 12.dp),
+                            )
+                            SwipeRow(note, index, last, onOpen, vm)
+                        }
                     }
+                    XpScrollbar(listState, Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 1.dp, bottom = 12.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()))
                 }
             }
         }
@@ -107,12 +116,35 @@ fun ListScreen(vm: ListViewModel, themeMode: ThemeMode, onCycleTheme: () -> Unit
                 )
             }
         }
+
+        if (menu) StartMenu(
+            onDismiss = { menu = false },
+            onNew = onNew,
+            onExport = { exporter.launch("lunapad-backup-${LocalDate.now()}.json") },
+            onImport = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+            onDisplay = { display = appearance },
+            onAbout = { about = true },
+        )
+    }
+
+    display?.let { start ->
+        DisplayProperties(start, onPreviewAppearance) { onSaveAppearance(it); display = null }
+    }
+    if (about) AboutBox(appearance.wallpaper) { about = false }
+    error?.let { text ->
+        XpDialog("Lunapad", onClose = { vm.error.value = null }, buttons = { XpButton("OK", { vm.error.value = null }, default = true) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                XpMessageIcon(MessageKind.Error)
+                Spacer(Modifier.width(14.dp))
+                Text(text, color = c.text, fontSize = 14.sp)
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeRow(note: Note, index: Int, onOpen: (String) -> Unit, vm: ListViewModel) {
+private fun SwipeRow(note: Note, index: Int, last: Boolean, onOpen: (String) -> Unit, vm: ListViewModel) {
     val c = Luna.colors
     val state = rememberSwipeToDismissBoxState(confirmValueChange = {
         when (it) {
@@ -124,7 +156,8 @@ private fun SwipeRow(note: Note, index: Int, onOpen: (String) -> Unit, vm: ListV
     })
     SwipeToDismissBox(
         state = state,
-        modifier = Modifier.padding(horizontal = 10.dp),
+        modifier = Modifier.padding(start = 10.dp, end = 14.dp)
+            .then(if (last) Modifier.shadow(3.dp, RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)).clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)) else Modifier),
         backgroundContent = {
             val toStart = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
             Box(
@@ -168,7 +201,7 @@ private fun NoteGlyph() {
         val lw = 1.5.dp.toPx()
         listOf(0.42f, 0.58f, 0.74f).forEachIndexed { i, y ->
             drawLine(
-                if (i == 0) Color(0xFF316AC5) else Color(0xFF9DB3D9),
+                if (i == 0) c.accent else c.accent.copy(alpha = 0.45f),
                 Offset(w * 0.2f, h * y), Offset(w * (if (i == 2) 0.6f else 0.8f), h * y), lw,
             )
         }
@@ -178,10 +211,11 @@ private fun NoteGlyph() {
 /** Small blue pushpin for pinned rows. */
 @Composable
 private fun PinGlyph() {
+    val c = Luna.colors
     Canvas(Modifier.size(14.dp)) {
         val r = size.width * 0.3f
         drawLine(Color(0xFF6D6D6D), Offset(size.width * 0.5f, size.height * 0.5f), Offset(size.width * 0.5f, size.height), 1.5.dp.toPx(), StrokeCap.Round)
-        drawCircle(Color(0xFF1F5FD6), r, Offset(size.width * 0.5f, r + 1))
+        drawCircle(c.accent, r, Offset(size.width * 0.5f, r + 1))
         drawCircle(Color(0x99FFFFFF), r * 0.35f, Offset(size.width * 0.42f, r * 0.75f + 1))
     }
 }
@@ -192,12 +226,12 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
     val c = Luna.colors
     val shape = RoundedCornerShape(2.dp)
     Row(
-        modifier.height(40.dp).clip(shape).background(c.content).border(1.dp, c.fieldBorder, shape).padding(horizontal = 10.dp),
+        modifier.height(40.dp).shadow(3.dp, shape).clip(shape).background(c.content).border(1.dp, c.fieldBorder, shape).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(16.dp)) {
             val r = size.width * 0.32f
-            drawCircle(Color(0xFF5C7FB8), r, Offset(r + 1, r + 1), style = Stroke(1.8.dp.toPx()))
+            drawCircle(c.accent, r, Offset(r + 1, r + 1), style = Stroke(1.8.dp.toPx()))
             drawLine(Color(0xFF8A6A3A), Offset(r * 1.75f + 1, r * 1.75f + 1), Offset(size.width - 1, size.height - 1), 2.6.dp.toPx(), StrokeCap.Round)
         }
         Spacer(Modifier.width(8.dp))
@@ -221,7 +255,7 @@ private fun EmptyState(searching: Boolean) {
     val c = Luna.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 12.dp)) {
         XpTaskHeader(if (searching) "Results" else "Notes")
-        Column(Modifier.fillMaxWidth().background(c.content).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().shadow(3.dp).background(c.content).padding(16.dp)) {
             Text(if (searching) "No matches" else "No notes yet", color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(if (searching) "Try a different word." else "Tap new to jot something down.", color = c.textSecondary, fontSize = 13.sp)

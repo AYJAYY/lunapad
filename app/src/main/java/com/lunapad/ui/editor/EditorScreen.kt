@@ -265,7 +265,7 @@ fun EditorScreen(uuid: String, isNew: Boolean, onClose: () -> Unit, onDeleted: (
                 saveNow()
                 scope.launch { repo.delete(uuid) }
                 onDeleted(uuid)
-            })
+            }, danger = true)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.hairline))
 
@@ -281,7 +281,8 @@ fun EditorScreen(uuid: String, isNew: Boolean, onClose: () -> Unit, onDeleted: (
                     val bodyStyle = TextStyle(color = c.text, fontSize = 17.sp, lineHeight = 27.sp, lineHeightStyle = CENTERED)
                     val single = doc.blocks.size == 1
                     val pageHeight = this.maxHeight
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
+                    val pageScroll = rememberScrollState()
+                    Column(Modifier.fillMaxSize().verticalScroll(pageScroll).padding(start = 18.dp, end = 22.dp, top = 18.dp, bottom = 18.dp)) {
                         doc.blocks.forEachIndexed { i, block ->
                             key(i, block is TableBlock) {
                                 when (block) {
@@ -325,6 +326,7 @@ fun EditorScreen(uuid: String, isNew: Boolean, onClose: () -> Unit, onDeleted: (
                             }
                         }
                     }
+                    XpScrollbar(pageScroll, Modifier.align(Alignment.TopEnd).padding(1.dp))
                 }
             }
             // Tapping into a link offers to open it, in an XP balloon.

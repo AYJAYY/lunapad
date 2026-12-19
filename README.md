@@ -3,10 +3,16 @@
 A fast, simple notes app for Android, dressed in the Windows XP "Luna" look.
 
 <p align="center">
-  <img src="docs/screenshots/list-light.png" width="200" alt="Note list, light theme">
-  <img src="docs/screenshots/editor-light.png" width="200" alt="Editor with headings, bullets and checklist, light theme">
-  <img src="docs/screenshots/list-dark.png" width="200" alt="Note list, dark theme">
-  <img src="docs/screenshots/editor-dark.png" width="200" alt="Checklist in the editor, dark theme">
+  <img src="docs/screenshots/list-blue.png" width="180" alt="Note list in Blue, over the Green Hill wallpaper">
+  <img src="docs/screenshots/list-olive.png" width="180" alt="Note list in Olive Green, over the Harvest wallpaper">
+  <img src="docs/screenshots/list-silver.png" width="180" alt="Note list in Silver, over the Azure wallpaper">
+  <img src="docs/screenshots/list-noir.png" width="180" alt="Note list in Royale Noir, over the Moonrise wallpaper">
+</p>
+<p align="center">
+  <img src="docs/screenshots/editor-blue.png" width="180" alt="Editor with headings, bullets and a checklist">
+  <img src="docs/screenshots/start-menu.png" width="180" alt="The Start-menu style main menu">
+  <img src="docs/screenshots/display-properties.png" width="180" alt="Display Properties, choosing a wallpaper">
+  <img src="docs/screenshots/boot.png" width="180" alt="The start-up screen">
 </p>
 
 <p align="center"><a href="https://github.com/AYJAYY/lunapad/releases/latest"><b>Download the latest APK</b></a></p>
@@ -18,7 +24,8 @@ A fast, simple notes app for Android, dressed in the Windows XP "Luna" look.
 - **Plain Markdown under the hood**: notes are saved as Markdown, so search, backups and *Share as Markdown* stay portable. *Share as text* sends a clean copy.
 - **Undo / redo**, autosave, swipe to pin or delete (with undo)
 - **Export / import** a JSON backup
-- Light (Luna Blue) and dark (Royale Noir) themes
+- **Four XP colour schemes**: Blue, Olive Green, Silver and Royale Noir, each with its own desktop wallpaper behind your notes (all drawn in code, original art), picked in a *Display Properties* dialog
+- **The whole XP kit**: a Start-menu style main menu, XP buttons, scrollbars, message boxes, an About box and a brief start-up screen (can be turned off)
 - Quick Settings tile and launcher shortcut for a new note
 
 ## Build
@@ -48,6 +55,7 @@ Without it, `assembleRelease` produces an unsigned APK.
 - `ui/list/`: note list, search, swipe actions
 - `doc/`: the document model (`Doc.kt`), the editing engine (`RichEdit.kt`) and Markdown load/save (`MarkdownCodec.kt`), plain Kotlin with unit tests
 - `ui/editor/`: the editor screen, the styled text field with list markers in the margin, and tables
-- `ui/theme/`: Luna palette and the XP controls (buttons, title bar, balloons, toolbar)
+- `ui/theme/`: the four colour schemes, wallpapers, the logo, and the XP controls (buttons, title bar, dialogs, tabs, scrollbars, balloons, toolbar)
+- `ui/`: the Start menu, Display Properties, About box and start-up screen
 
 Windows XP is a trademark of Microsoft. Lunapad is an independent project inspired by its look; it contains no Microsoft code or assets.

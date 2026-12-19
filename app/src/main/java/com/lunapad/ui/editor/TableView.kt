@@ -44,7 +44,7 @@ fun TableView(
                 XpButton("+ Column", { onOp(TableOp.AddColumn) }, compact = true)
                 XpButton("− Row", { onOp(TableOp.RemoveRow) }, compact = true)
                 XpButton("− Column", { onOp(TableOp.RemoveColumn) }, compact = true)
-                XpButton("Delete table", { onOp(TableOp.Delete) }, compact = true)
+                XpButton("Delete table", { onOp(TableOp.Delete) }, compact = true, danger = true)
             }
         }
         Column(Modifier.fillMaxWidth().border(1.dp, c.fieldBorder)) {

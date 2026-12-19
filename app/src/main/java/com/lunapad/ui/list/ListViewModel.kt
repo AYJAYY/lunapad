@@ -28,25 +28,28 @@ class ListViewModel(app: Application) : AndroidViewModel(app) {
     /** One-line status shown briefly at the bottom (e.g. "Exported 12 notes"). */
     val message = MutableStateFlow<String?>(null)
 
+    /** A failure worth an XP message box rather than a balloon. */
+    val error = MutableStateFlow<String?>(null)
+
     fun exportTo(uri: Uri) = viewModelScope.launch {
-        message.value = try {
+        try {
             val notes = repo.all()
             withContext(Dispatchers.IO) {
                 getApplication<Application>().contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Backup.toJson(notes).toByteArray()) }
             }
-            "Exported ${notes.size} note${if (notes.size == 1) "" else "s"}"
-        } catch (e: Exception) { "Export failed" }
+            message.value = "Exported ${notes.size} note${if (notes.size == 1) "" else "s"}"
+        } catch (e: Exception) { error.value = "Lunapad couldn't save the backup file. Try a different location." }
     }
 
     fun importFrom(uri: Uri) = viewModelScope.launch {
-        message.value = try {
+        try {
             val json = withContext(Dispatchers.IO) {
                 getApplication<Application>().contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) }
             }
             val n = repo.importNotes(Backup.fromJson(json))
-            "Imported $n note${if (n == 1) "" else "s"}"
-        } catch (e: IllegalArgumentException) { e.message ?: "Not a valid backup" }
-        catch (e: Exception) { "Import failed" }
+            message.value = "Imported $n note${if (n == 1) "" else "s"}"
+        } catch (e: IllegalArgumentException) { error.value = "${e.message ?: "Not a valid backup file"}.\n\nChoose a file made with Export backup."  }
+        catch (e: Exception) { error.value = "Lunapad couldn't read that file." }
     }
 
     fun setQuery(q: String) { query.value = q }

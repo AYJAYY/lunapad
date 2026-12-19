@@ -10,6 +10,9 @@
     <!-- soft clouds -->
     <path android:fillColor="#59FFFFFF" android:pathData="M14,30c3,-5 10,-5 13,-1c3,-3 9,-2 10,2c4,0 6,4 3,6H12c-3,-2 -1,-6 2,-7z" />
     <path android:fillColor="#40FFFFFF" android:pathData="M70,20c3,-4 9,-4 11,0c3,-2 8,-1 9,2c3,0 5,3 2,5H68c-3,-2 -1,-6 2,-7z" />
+    <!-- crescent moon, matching the in-app logo -->
+    <path android:fillColor="#40FFF6C8" android:pathData="M74,30m-10,0a10,10 0 1,0 20,0a10,10 0 1,0 -20,0" />
+    <path android:fillColor="#FFFFF8DC" android:pathData="M74,23a7,7 0 1,0 0,14a8.5,8.5 0 0,1 0,-14z" />
     <!-- far hill -->
     <path android:fillColor="#FF5FAE2E" android:pathData="M0,78C30,66 70,64 108,74V108H0z" />
     <!-- rolling hill -->

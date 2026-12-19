@@ -39,37 +39,52 @@ import androidx.compose.ui.unit.sp
  * Pressed shows XP's orange "hot" ring; [active] shows the blue default-button ring (used for Pinned).
  */
 @Composable
-fun XpButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false, compact: Boolean = false) {
+fun XpButton(
+    label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    active: Boolean = false, compact: Boolean = false, default: Boolean = false, enabled: Boolean = true,
+    /** Destructive action: red text, as on XP's warning prompts. */
+    danger: Boolean = false,
+) {
     val c = Luna.colors
     val shape = RoundedCornerShape(3.dp)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val body = if (pressed) Brush.verticalGradient(0f to c.buttonBottom, 0.3f to c.buttonMid, 1f to c.buttonMid)
-    else Brush.verticalGradient(0f to c.buttonTop, 0.8f to c.buttonMid, 1f to c.buttonBottom)
+    val body = when {
+        !enabled -> Brush.verticalGradient(listOf(c.buttonMid, c.buttonMid))
+        pressed -> Brush.verticalGradient(0f to c.buttonBottom, 0.3f to c.buttonMid, 1f to c.buttonMid)
+        else -> Brush.verticalGradient(0f to c.buttonTop, 0.75f to c.buttonMid, 1f to c.buttonBottom)
+    }
     Box(
-        modifier.height(if (compact) 28.dp else 32.dp).defaultMinSize(minWidth = if (compact) 0.dp else 64.dp)
+        modifier.height(if (compact) 28.dp else 32.dp).defaultMinSize(minWidth = if (compact) 0.dp else 72.dp)
             .clip(shape)
             .background(body)
             .drawBehind {
+                val px = 1.dp.toPx()
+                if (enabled && !pressed) {
+                    // XP bevel: a bright inner edge at the top-left, a shaded one along the bottom.
+                    drawLine(Color.White.copy(alpha = if (c.dark) 0.18f else 0.9f), Offset(2 * px, 1.5f * px), Offset(size.width - 2 * px, 1.5f * px), px)
+                    drawLine(Color.Black.copy(alpha = if (c.dark) 0.35f else 0.12f), Offset(2 * px, size.height - 2 * px), Offset(size.width - 2 * px, size.height - 2 * px), 1.5f * px)
+                }
                 val ring = when {
+                    !enabled -> null
                     pressed -> listOf(Color(0xFFFFF0CF), Color(0xFFF8B330), Color(0xFFE5A01A))
-                    active -> listOf(Color(0xFFCEE7FF), Color(0xFF98B8EA), Color(0xFF6982EE))
+                    active || default -> listOf(Color(0xFFCEE7FF), Color(0xFF98B8EA), Color(0xFF6982EE))
                     else -> null
                 }
                 if (ring != null) {
-                    val w = 2.dp.toPx(); val i = 1.dp.toPx() + w / 2
+                    val w = 2 * px; val i = px + w / 2
                     drawRoundRect(
                         Brush.verticalGradient(ring), topLeft = Offset(i, i), size = Size(size.width - 2 * i, size.height - 2 * i),
-                        cornerRadius = CornerRadius(2.dp.toPx()), style = Stroke(w),
+                        cornerRadius = CornerRadius(2 * px), style = Stroke(w),
                     )
                 }
             }
-            .border(1.dp, c.buttonBorder, shape)
-            .clickable(source, null, onClick = onClick)
+            .border(1.dp, if (enabled) c.buttonBorder else c.hairline, shape)
+            .clickable(source, null, enabled = enabled, onClick = onClick)
             .padding(horizontal = if (compact) 9.dp else 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = TextStyle(color = c.buttonText, fontSize = if (compact) 12.sp else 14.sp), maxLines = 1)
+        Text(label, style = TextStyle(color = when { !enabled -> c.textSecondary.copy(alpha = 0.6f); danger -> if (c.dark) Color(0xFFFF8A80) else Color(0xFFC0281B); else -> c.buttonText }, fontWeight = if (danger) FontWeight.Bold else FontWeight.Normal, fontSize = if (compact) 12.sp else 14.sp), maxLines = 1)
     }
 }
 
@@ -119,8 +134,11 @@ fun StartButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: Strin
             )
             .drawBehind {
                 // Soft gloss over the top third, plus a light left edge, like the real button.
-                drawRect(Brush.verticalGradient(listOf(Color(0x59FFFFFF), Color(0x00FFFFFF)), endY = size.height * 0.45f))
+                drawRect(Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x00FFFFFF)), endY = size.height * 0.45f))
                 drawRect(Brush.horizontalGradient(listOf(Color(0x40FFFFFF), Color.Transparent), endX = 10.dp.toPx()))
+                // Darker rounded right end, and a thin bright line under the top edge.
+                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x33000000)), startX = size.width * 0.75f, endX = size.width))
+                drawLine(Color(0x80FFFFFF), Offset(6.dp.toPx(), 1.5f * density), Offset(size.width - 16.dp.toPx(), 1.5f * density), 1f * density)
                 if (pressed || c.dark) drawRect(Color(if (pressed) 0x38000000 else 0x1A000000))
             }
             .border(1.dp, Color(0xFF1C5E1C), shape)
@@ -129,36 +147,62 @@ fun StartButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: Strin
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val shadow = Shadow(Color(0xB3123A12), Offset(1.5f, 1.5f), 2f)
-        Text("+", style = TextStyle(color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, shadow = shadow), modifier = Modifier.padding(bottom = 2.dp))
-        Spacer(Modifier.width(5.dp))
+        // A glossy round badge with a "+", where XP's button had its logo.
+        Canvas(Modifier.size(24.dp)) {
+            val r = size.minDimension / 2f
+            drawCircle(Color(0x55000000), r, center + Offset(0.6f * density, 1f * density))
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFE6F6D8), Color(0xFF9BD27A)), center - Offset(r * 0.35f, r * 0.45f), r * 1.6f), r)
+            drawCircle(Color(0xFF2B7A20), r - 0.5f * density, style = Stroke(1f * density))
+            val w = 3.2f * density; val a = r * 0.5f
+            drawLine(Color(0xFF2E8B2E), center - Offset(a, 0f), center + Offset(a, 0f), w, StrokeCap.Round)
+            drawLine(Color(0xFF2E8B2E), center - Offset(0f, a), center + Offset(0f, a), w, StrokeCap.Round)
+            drawOval(Color(0x99FFFFFF), Offset(r * 0.45f, r * 0.15f), Size(r * 1.1f, r * 0.55f))
+        }
+        Spacer(Modifier.width(7.dp))
         Text(label, style = TextStyle(color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, shadow = shadow))
     }
 }
 
-/** Small title-bar caption button (like XP's minimise/maximise), with a white glyph. */
+/**
+ * Title-bar caption button (XP's minimise / maximise / close): a rounded square with a white edge, a glossy
+ * inner gradient in the scheme's colours, and a glyph. [red] is the Close button's red-orange.
+ */
 @Composable
-fun XpCaptionButton(onClick: () -> Unit, modifier: Modifier = Modifier, glyph: DrawScopeGlyph) {
+fun XpCaptionButton(onClick: () -> Unit, modifier: Modifier = Modifier, red: Boolean = false, size: Dp = 34.dp, glyph: DrawScopeGlyph) {
     val c = Luna.colors
-    val shape = RoundedCornerShape(4.dp)
+    val shape = RoundedCornerShape(size * 0.14f)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val top = if (c.dark) Color(0xFF5A5A5A) else Color(0xFF5C9BFF)
-    val bottom = if (c.dark) Color(0xFF1E1E1E) else Color(0xFF1C55D8)
+    val stops = if (red) listOf(Color(0xFFF2A58E), Color(0xFFE35B33), Color(0xFFC23A12)) else c.caption
+    val glyphColor = if (red) Color.White else c.captionGlyph
     Box(
-        modifier.size(34.dp).clip(shape)
-            .background(Brush.verticalGradient(if (pressed) listOf(bottom, top) else listOf(top, bottom)))
-            .border(1.5.dp, Color.White, shape)
-            .clickable(source, null, onClick = onClick)
-            .drawBehind { glyph(this) },
+        modifier.size(size).clip(shape)
+            .background(Brush.verticalGradient(if (pressed) stops.reversed() else stops))
+            .drawBehind {
+                // Gloss over the upper half, and a darker inner shade at the bottom right.
+                drawRect(Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x00FFFFFF)), endY = this.size.height * 0.5f))
+                drawRect(Brush.radialGradient(listOf(Color(0x00000000), Color(0x30000000)), Offset(this.size.width * 0.3f, this.size.height * 0.3f), this.size.width))
+                glyph(this, glyphColor)
+            }
+            .border(1.5.dp, if (c.statusBarDark) Color.White else Color(0xFF8A89A0), shape)
+            .clickable(source, null, onClick = onClick),
     )
 }
 
-typealias DrawScopeGlyph = androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit
+/** Draws a caption-button glyph in the given colour. */
+typealias DrawScopeGlyph = androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit
 
 /** Three-line menu glyph for [XpCaptionButton]. */
-val MenuGlyph: DrawScopeGlyph = {
+val MenuGlyph: DrawScopeGlyph = { currentGlyphColor ->
     val w = 2.2.dp.toPx(); val x0 = size.width * 0.28f; val x1 = size.width * 0.72f
-    for (f in listOf(0.34f, 0.5f, 0.66f)) drawLine(Color.White, Offset(x0, size.height * f), Offset(x1, size.height * f), w, StrokeCap.Square)
+    for (f in listOf(0.34f, 0.5f, 0.66f)) drawLine(currentGlyphColor, Offset(x0, size.height * f), Offset(x1, size.height * f), w, StrokeCap.Square)
+}
+
+/** Bold X, for the red Close button. */
+val CloseGlyph: DrawScopeGlyph = { currentGlyphColor ->
+    val w = 2.6.dp.toPx(); val a = size.width * 0.3f; val b = size.width * 0.7f
+    drawLine(currentGlyphColor, Offset(a, a), Offset(b, b), w, StrokeCap.Square)
+    drawLine(currentGlyphColor, Offset(b, a), Offset(a, b), w, StrokeCap.Square)
 }
 
 /** Explorer's round green Back button, with the word "Back". */
@@ -197,7 +241,7 @@ fun XpBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             drawPath(arrow, Color.White)
         }
         Spacer(Modifier.width(6.dp))
-        Text("Back", style = TitleTextStyle.copy(fontSize = 16.sp))
+        Text("Back", style = titleTextStyle().copy(fontSize = 16.sp))
     }
 }
 
