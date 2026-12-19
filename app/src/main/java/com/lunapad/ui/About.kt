@@ -52,7 +52,7 @@ fun AboutBox(wallpaper: Wallpaper, onClose: () -> Unit) {
         buttons = { XpButton("OK", onClose, default = true) },
     ) {
         Box(Modifier.fillMaxWidth().height(96.dp)) {
-            WallpaperView(if (wallpaper == Wallpaper.None) Wallpaper.Hill else wallpaper, Modifier.fillMaxSize())
+            WallpaperView(if (wallpaper == Wallpaper.None) Wallpaper.Hill else wallpaper, Modifier.fillMaxSize(), alignment = androidx.compose.ui.BiasAlignment(0f, 0.12f))
             Row(Modifier.align(Alignment.CenterStart).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 LunaLogo(64.dp)
                 Spacer(Modifier.width(10.dp))
