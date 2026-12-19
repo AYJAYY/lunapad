@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Lunapad</string>
+    <string name="tile_label">New note</string>
+</resources>
