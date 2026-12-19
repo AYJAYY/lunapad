@@ -187,6 +187,36 @@ fun LunaTitleBar(modifier: Modifier = Modifier, content: @Composable RowScope.()
     }
 }
 
+/** Just the title gradient behind the status bar, for screens whose bar sits at the bottom. */
+@Composable
+fun LunaStatusStrip(modifier: Modifier = Modifier) {
+    val c = Luna.colors
+    Column(modifier.fillMaxWidth().background(titleBrush(c))) {
+        Spacer(Modifier.fillMaxWidth().statusBarsPadding())
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.titleEdge))
+    }
+}
+
+/** The XP taskbar along the bottom: the scheme's gradient with a bright top edge, behind the nav bar too. */
+@Composable
+fun LunaTaskbar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val c = Luna.colors
+    Column(modifier.fillMaxWidth().background(titleBrush(c))) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.titleEdge))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = if (c.dark) 0.25f else 0.55f)))
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+        Spacer(Modifier.fillMaxWidth().navigationBarsPadding())
+    }
+}
+
+/** Height of [LunaTaskbar] above the nav bar, for things that float just over it. */
+val TaskbarHeight = 58.dp
+
 @Composable
 fun RowScope.TitleText(text: String) {
     Text(text, style = titleTextStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

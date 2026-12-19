@@ -1,5 +1,6 @@
 package com.lunapad.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Fts4
 import androidx.room.Index
@@ -18,6 +19,10 @@ data class Note(
     val updatedAt: Long,
     /** Tombstone, so deletes can sync. */
     val deleted: Boolean = false,
+    /** The server revision this copy is based on (0 = never synced). */
+    @ColumnInfo(defaultValue = "0") val syncRev: Long = 0,
+    /** Changed here since the last sync. Every local write sets it. */
+    @ColumnInfo(defaultValue = "1") val dirty: Boolean = true,
 ) {
     /** First line of the note, shown larger in the editor and as the row title in the list. */
     val title: String get() = titleOf(body)

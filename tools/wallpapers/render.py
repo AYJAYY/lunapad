@@ -5,6 +5,7 @@ pixel comes from the noise and shading below, so the output is reproducible from
 
     python tools/wallpapers/render.py            # writes app/src/main/res/drawable-nodpi/wp_*.webp
     python tools/wallpapers/render.py --preview  # also writes PNG previews next to this script
+    python tools/wallpapers/render.py --wide     # landscape versions for the web app: web/img/wp_*_wide.webp
 """
 import sys
 from pathlib import Path
@@ -12,9 +13,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-W, H = 1080, 2400
+WIDE = "--wide" in sys.argv
+W, H = (1920, 1200) if WIDE else (1080, 2400)
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi"
+OUT = ROOT / "web" / "img" if WIDE else ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi"
+SUFFIX = "_wide" if WIDE else ""
 
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 
@@ -105,10 +108,10 @@ def clouds(img, seed, top, bottom, cover, lit, shade, scale=380, sx=2.4, sy=1.0,
 def save(name, img, preview):
     im = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
     OUT.mkdir(parents=True, exist_ok=True)
-    im.save(OUT / f"wp_{name}.webp", "WEBP", quality=84, method=6)
+    im.save(OUT / f"wp_{name}{SUFFIX}.webp", "WEBP", quality=84, method=6)
     if preview:
-        im.save(Path(__file__).parent / f"preview_{name}.png")
-    print(name, (OUT / f"wp_{name}.webp").stat().st_size // 1024, "KB")
+        im.save(Path(__file__).parent / f"preview_{name}{SUFFIX}.png")
+    print(name, (OUT / f"wp_{name}{SUFFIX}.webp").stat().st_size // 1024, "KB")
 
 
 def dither(img, seed):

@@ -8,3 +8,12 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+
+# Sync server
+node_modules/
+*.db
+*.db-shm
+*.db-wal
+.env
+*.env
+!.env.example

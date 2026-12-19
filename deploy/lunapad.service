@@ -1,0 +1,30 @@
+# /etc/systemd/system/lunapad.service
+[Unit]
+Description=Lunapad sync server and web app
+After=network.target
+
+[Service]
+Type=simple
+User=lunapad
+Group=lunapad
+WorkingDirectory=/opt/lunapad/server
+EnvironmentFile=/etc/lunapad/lunapad.env
+ExecStart=/usr/bin/env node src/index.js
+Restart=always
+RestartSec=3
+
+# Hardening: it can only write its own data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/lunapad
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

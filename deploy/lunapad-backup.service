@@ -1,0 +1,15 @@
+# /etc/systemd/system/lunapad-backup.service: a consistent copy of the database, 14 days kept.
+[Unit]
+Description=Back up the Lunapad database
+
+[Service]
+Type=oneshot
+User=lunapad
+Group=lunapad
+WorkingDirectory=/opt/lunapad/server
+EnvironmentFile=/etc/lunapad/lunapad.env
+ExecStart=/usr/bin/env node scripts/backup.js /var/lib/lunapad/backups 14
+ReadWritePaths=/var/lib/lunapad
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true

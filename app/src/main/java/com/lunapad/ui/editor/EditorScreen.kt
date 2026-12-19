@@ -121,6 +121,16 @@ fun EditorScreen(uuid: String, isNew: Boolean, onClose: () -> Unit, onDeleted: (
     LaunchedEffect(uuid) {
         repo.get(uuid)?.let { note = it; doc = MarkdownCodec.parse(it.body); savedDoc = doc }
         loaded = true
+        // Changes arriving from sync while the note is open: show them, unless there are edits not yet saved
+        // (those win: they're saved on top and the server sorts it out).
+        repo.observe(uuid).collect { n ->
+            if (n == null) return@collect
+            note = n
+            val incoming = MarkdownCodec.parse(n.body)
+            if (incoming != savedDoc && doc == savedDoc && !n.dirty) {
+                doc = incoming; savedDoc = incoming; values.clear(); undo.clear(); redo.clear(); history++
+            }
+        }
     }
     // New notes: cursor blinking and keyboard up immediately.
     LaunchedEffect(loaded) { if (loaded && isNew) { focusLater(FieldId(0)); keyboard?.show() } }

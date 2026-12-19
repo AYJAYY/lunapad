@@ -1,6 +1,6 @@
 # Lunapad
 
-A fast, simple notes app for Android, dressed in the Windows XP "Luna" look.
+A fast, simple notes app for Android and the web, dressed in the Windows XP "Luna" look.
 
 <p align="center">
   <img src="docs/screenshots/list-blue.png" width="180" alt="Note list in Blue, over the Green Hill wallpaper">
@@ -24,9 +24,16 @@ A fast, simple notes app for Android, dressed in the Windows XP "Luna" look.
 - **Plain Markdown under the hood**: notes are saved as Markdown, so search, backups and *Share as Markdown* stay portable. *Share as text* sends a clean copy.
 - **Undo / redo**, autosave, swipe to pin or delete (with undo)
 - **Export / import** a JSON backup
-- **Four XP colour schemes**: Blue, Olive Green, Silver and Royale Noir, each with its own desktop wallpaper behind your notes (original paintings, rendered by `tools/wallpapers/render.py`), picked in a *Display Properties* dialog
+- **Four XP colour schemes**: Blue, Olive Green, Silver and Royale Noir, each with its own desktop wallpaper behind your notes (original paintings, rendered by `tools/wallpapers/render.py`, in portrait and landscape), picked in a *Display Properties* dialog
 - **The whole XP kit**: a Start-menu style main menu, XP buttons, scrollbars, message boxes, an About box and a brief start-up screen (can be turned off)
 - Quick Settings tile and launcher shortcut for a new note
+- **Optional sync and a web app**: sign in with Google to keep notes the same on every device and edit them in a browser, on a server you run yourself (see below). Without signing in, nothing leaves the phone.
+
+## Sync and the web app
+
+The `server/` folder is a small Node.js program: it stores notes for the Google accounts you allow, and serves the web version of Lunapad (`web/`) with the same editor, schemes and wallpapers. Sync is per note and never loses an edit: if a note changed in two places at once, both versions are kept, the second as a *conflicted copy*.
+
+Notes are stored on the server as plain text (protected by HTTPS and Google sign-in), so the server's owner can read them. Run it yourself: [docs/self-hosting.md](docs/self-hosting.md).
 
 ## Build
 
@@ -49,6 +56,10 @@ keyPassword=...
 
 Without it, `assembleRelease` produces an unsigned APK.
 
+Sync settings go in `local.properties`: `lunapad.googleClientId=…` (your OAuth web client ID), and optionally `lunapad.syncUrl=https://your.server` (default `https://luna.bullserv.dev`) or, for debug builds against a local server, `lunapad.debugSyncUrl=http://10.0.2.2:8787`.
+
+The server: `cd server && npm install && npm test`, and `DEV_LOGIN=1 npm start` for a local test server with a test sign-in.
+
 ## Code map
 
 - `data/`: Room database, full-text search, backup format
@@ -57,6 +68,10 @@ Without it, `assembleRelease` produces an unsigned APK.
 - `ui/editor/`: the editor screen, the styled text field with list markers in the margin, and tables
 - `ui/theme/`: the four colour schemes, wallpapers, the logo, and the XP controls (buttons, title bar, dialogs, tabs, scrollbars, balloons, toolbar)
 - `ui/`: the Start menu, Display Properties, About box and start-up screen
+- `sync/`: the sync protocol, Google sign-in and the sync manager; `ui/SyncDialog.kt` is *Synchronize…*
+- `server/`: the sync server (Express + SQLite), with tests
+- `web/`: the web app (no build step); `web/js/codec.js` is a port of the Markdown codec, checked against the Kotlin one with the shared cases in `shared/codec-cases.json`
+- `deploy/`: systemd units, an nginx site and a deploy script
 - `tools/wallpapers/`: the script that renders the wallpapers (`python tools/wallpapers/render.py`, needs numpy and Pillow)
 
 Windows XP is a trademark of Microsoft. Lunapad is an independent project inspired by its look; it contains no Microsoft code or assets.

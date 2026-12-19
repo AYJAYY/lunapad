@@ -37,6 +37,11 @@ import com.lunapad.data.Note
 import com.lunapad.ui.AboutBox
 import com.lunapad.ui.DisplayProperties
 import com.lunapad.ui.StartMenu
+import com.lunapad.ui.SyncDialog
+import com.lunapad.ui.SyncGlyph
+import com.lunapad.ui.light
+import com.lunapad.LunapadApp
+import androidx.compose.ui.platform.LocalContext
 import com.lunapad.ui.theme.*
 import java.time.*
 import java.time.format.DateTimeFormatter
@@ -60,6 +65,11 @@ fun ListScreen(
     var menu by remember { mutableStateOf(false) }
     var display by remember { mutableStateOf<Appearance?>(null) }
     var about by remember { mutableStateOf(false) }
+    var syncDialog by remember { mutableStateOf(false) }
+    val syncManager = (LocalContext.current.applicationContext as LunapadApp).sync
+    val syncStatus by syncManager.status.collectAsState()
+    val syncNotice by syncManager.notice.collectAsState()
+    LaunchedEffect(syncNotice) { syncNotice?.let { vm.message.value = it; syncManager.notice.value = null } }
     val listState = rememberLazyListState()
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::exportTo) }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::importFrom) }
@@ -68,25 +78,20 @@ fun ListScreen(
         // The desktop.
         WallpaperView(appearance.wallpaper, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize()) {
-            LunaTitleBar {
-                LunaLogo(30.dp)
-                TitleText("Lunapad")
-                XpCaptionButton({ menu = true }, glyph = MenuGlyph)
-                StartButton(onNew)
-            }
+            LunaStatusStrip()
 
             SearchField(query, vm::setQuery, Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 4.dp))
 
             val list = notes
             val searching = query.isNotBlank()
-            when {
+            Box(Modifier.weight(1f).fillMaxWidth()) { when {
                 list == null -> Unit
                 list.isEmpty() -> EmptyState(searching)
                 else -> Box(Modifier.fillMaxSize()) {
                     LazyColumn(
                         Modifier.fillMaxSize(),
                         state = listState,
-                        contentPadding = PaddingValues(bottom = 110.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                        contentPadding = PaddingValues(bottom = 80.dp),
                     ) {
                         itemsIndexed(list, key = { _, n -> n.uuid }) { index, note ->
                             val first = index == 0 || (!searching && list[index - 1].pinned != note.pinned)
@@ -98,12 +103,22 @@ fun ListScreen(
                             SwipeRow(note, index, last, onOpen, vm)
                         }
                     }
-                    XpScrollbar(listState, Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 1.dp, bottom = 12.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()))
+                    XpScrollbar(listState, Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 1.dp, bottom = 8.dp))
                 }
+            } }
+
+            // The taskbar, along the bottom like XP's, with the green button at the right.
+            LunaTaskbar {
+                LunaLogo(30.dp)
+                TitleText("Lunapad")
+                // Notification area: the sync light, once signed in.
+                if (syncStatus.signedIn) SyncGlyph(syncStatus.light(), 22.dp, Modifier.clip(CircleShape).clickable { syncDialog = true })
+                XpCaptionButton({ menu = true }, glyph = MenuGlyph)
+                StartButton(onNew)
             }
         }
 
-        val balloonPos = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
+        val balloonPos = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = TaskbarHeight + 12.dp)
         if (message != null) {
             LaunchedEffect(message) { kotlinx.coroutines.delay(3000); vm.message.value = null }
             XpBalloon(message.orEmpty(), balloonPos)
@@ -124,6 +139,8 @@ fun ListScreen(
             onImport = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
             onDisplay = { display = appearance },
             onAbout = { about = true },
+            onSync = { syncDialog = true },
+            syncLight = syncStatus.light().let { if (it == com.lunapad.ui.SyncLight.Off) com.lunapad.ui.SyncLight.Ok else it },
         )
     }
 
@@ -131,6 +148,7 @@ fun ListScreen(
         DisplayProperties(start, onPreviewAppearance) { onSaveAppearance(it); display = null }
     }
     if (about) AboutBox(appearance.wallpaper) { about = false }
+    if (syncDialog) SyncDialog { syncDialog = false }
     error?.let { text ->
         XpDialog("Lunapad", onClose = { vm.error.value = null }, buttons = { XpButton("OK", { vm.error.value = null }, default = true) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {

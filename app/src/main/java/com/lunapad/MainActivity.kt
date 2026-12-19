@@ -39,16 +39,17 @@ class MainActivity : ComponentActivity() {
             var appearance by remember { mutableStateOf(Appearance.load(this)) }
             var booting by rememberSaveable { mutableStateOf(boot && appearance.bootScreen) }
             val c = appearance.scheme.colors
+            // editing = uuid of the open note; isNew = it hasn't been saved yet.
+            var editing by rememberSaveable { mutableStateOf<String?>(null) }
+            var isNew by rememberSaveable { mutableStateOf(false) }
             SideEffect {
-                // Status bar icons sit on the title bar (dark text on Silver); nav bar on the window body.
-                val status = if (c.statusBarDark || booting) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
-                val nav = if (c.dark || booting) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
-                enableEdgeToEdge(statusBarStyle = status, navigationBarStyle = nav)
+                // Status bar icons sit on the title bar (dark text on Silver). The nav bar sits on the taskbar
+                // in the list, and on the window body in the editor.
+                fun style(dark: Boolean) = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                val navDark = booting || if (editing == null) c.statusBarDark else c.dark
+                enableEdgeToEdge(statusBarStyle = style(c.statusBarDark || booting), navigationBarStyle = style(navDark))
             }
             LunaTheme(appearance.scheme) {
-                // editing = uuid of the open note; isNew = it hasn't been saved yet.
-                var editing by rememberSaveable { mutableStateOf<String?>(null) }
-                var isNew by rememberSaveable { mutableStateOf(false) }
                 val tick = newNoteTick.intValue
                 LaunchedEffect(tick) { if (tick > 0) { editing = NoteRepository.newId(); isNew = true } }
 
@@ -75,6 +76,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as LunapadApp).sync.syncNow()
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -33,14 +33,16 @@ import com.lunapad.ui.theme.*
 fun StartMenu(
     onDismiss: () -> Unit,
     onNew: () -> Unit, onExport: () -> Unit, onImport: () -> Unit,
-    onDisplay: () -> Unit, onAbout: () -> Unit,
+    onDisplay: () -> Unit, onAbout: () -> Unit, onSync: () -> Unit,
+    syncLight: SyncLight = SyncLight.Ok,
 ) {
     val c = Luna.colors
     // Tapping outside closes it.
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss)) {
         val shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp)
         Column(
-            Modifier.statusBarsPadding().padding(top = 52.dp, start = 6.dp, end = 6.dp).widthIn(max = 380.dp).fillMaxWidth()
+            // It rises from the taskbar, as XP's does.
+            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = TaskbarHeight + 4.dp, start = 6.dp, end = 6.dp).widthIn(max = 380.dp).fillMaxWidth()
                 .shadow(14.dp, shape).clip(shape)
                 .background(titleBrush(c))
                 .clickable(remember { MutableInteractionSource() }, null) {},
@@ -63,6 +65,7 @@ fun StartMenu(
                     MenuItem("Import backup…", icon = ::iconImport) { onDismiss(); onImport() }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight().background(c.startRight).border(width = 0.5.dp, color = c.fieldBorder.copy(alpha = 0.5f)).padding(vertical = 6.dp)) {
+                    MenuItem("Synchronize…", textColor = c.startRightText, iconContent = { SyncGlyph(syncLight, 24.dp) }) { onDismiss(); onSync() }
                     MenuItem("Display Properties", textColor = c.startRightText, icon = ::iconDisplay) { onDismiss(); onDisplay() }
                     MenuItem("About Lunapad", textColor = c.startRightText, icon = ::iconAbout) { onDismiss(); onAbout() }
                 }
@@ -80,13 +83,18 @@ fun StartMenu(
 }
 
 @Composable
-private fun MenuItem(label: String, bold: Boolean = false, textColor: Color = Luna.colors.text, icon: DrawScope.(LunaColors) -> Unit, onClick: () -> Unit) {
+private fun MenuItem(
+    label: String, bold: Boolean = false, textColor: Color = Luna.colors.text,
+    icon: (DrawScope.(LunaColors) -> Unit)? = null, iconContent: (@Composable () -> Unit)? = null, onClick: () -> Unit,
+) {
     val c = Luna.colors
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(26.dp)) { icon(c) }
+        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+            if (iconContent != null) iconContent() else Canvas(Modifier.fillMaxSize()) { icon?.invoke(this, c) }
+        }
         Spacer(Modifier.width(10.dp))
         Text(label, style = TextStyle(color = textColor, fontSize = 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal), maxLines = 2)
     }

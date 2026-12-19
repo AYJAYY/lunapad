@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0054E3">
+  <title>Lunapad</title>
+  <link rel="stylesheet" href="css/luna.css">
+  <link rel="icon" id="favicon">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="desktop"></div>
+
+  <!-- Sign-in: a welcome screen in the spirit of early-2000s desktops. -->
+  <div id="logon" hidden>
+    <div class="band-top"></div>
+    <div class="middle">
+      <div class="brand-side">
+        <div class="wordmark-row"><span class="logo-slot" data-size="64"></span> <span class="wordmark">Lunapad</span></div>
+        <p>To begin, sign in with your Google account.</p>
+      </div>
+      <div class="user-side">
+        <div class="user-tile"><div class="pic"><span class="logo-slot" data-size="48"></span></div><b>Your notes</b></div>
+        <div id="googleButton"></div>
+        <button id="devLogin" class="xp-btn" hidden>Sign in (test mode)</button>
+        <div id="logonError" class="err" hidden></div>
+      </div>
+    </div>
+    <div class="band-bottom">Your notes sync between this browser and the Lunapad app on your phone.</div>
+  </div>
+
+  <div id="app" hidden>
+    <main id="workspace">
+      <section id="listPane">
+        <label class="search">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="var(--accent)" stroke-width="1.8"/><path d="M9.6 9.6L15 15" stroke="#8A6A3A" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <input id="search" type="search" placeholder="Search notes" autocomplete="off">
+          <button class="clear" id="clearSearch" hidden aria-label="Clear search">✕</button>
+        </label>
+        <div id="noteList"></div>
+      </section>
+
+      <section id="editorArea">
+        <div class="empty-hint" id="emptyHint">Choose a note, or press <b>new</b> to start one.</div>
+        <div class="window" id="editorWin" hidden>
+          <div class="titlebar title-gradient">
+            <button class="back" id="backBtn" style="background:none;border:0;padding:0;cursor:pointer" aria-label="Back"></button>
+            <span class="title-text" id="winTitle">Lunapad</span>
+            <button class="caption red" id="closeBtn" aria-label="Close note"></button>
+          </div>
+          <div class="commandbar">
+            <span class="status" id="saveStatus"></span>
+            <span class="spacer"></span>
+            <button class="xp-btn" id="pinBtn">Pin</button>
+            <button class="xp-btn danger" id="deleteBtn">Delete</button>
+          </div>
+          <div class="toolbar" id="toolbar">
+            <span class="grip"></span>
+            <button class="tool" data-cmd="undo" title="Undo (Ctrl+Z)">↶</button>
+            <button class="tool" data-cmd="redo" title="Redo (Ctrl+Y)">↷</button>
+            <span class="sep"></span>
+            <button class="tool b" data-cmd="Bold" title="Bold (Ctrl+B)">B</button>
+            <button class="tool i" data-cmd="Italic" title="Italic (Ctrl+I)">I</button>
+            <button class="tool u" data-cmd="Underline" title="Underline (Ctrl+U)">U</button>
+            <button class="tool s" data-cmd="Strike" title="Strikethrough">S</button>
+            <button class="tool code" data-cmd="Code" title="Code">‹›</button>
+            <button class="tool" data-cmd="link" title="Link (Ctrl+K)">🔗</button>
+            <span class="sep"></span>
+            <button class="tool b" data-cmd="heading" title="Heading">H</button>
+            <button class="tool" data-cmd="Bullet" title="Bulleted list">•</button>
+            <button class="tool b" data-cmd="Numbered" title="Numbered list">1.</button>
+            <button class="tool" data-cmd="Check" title="Checklist">☐</button>
+            <button class="tool" data-cmd="Quote" title="Quote">❝</button>
+            <span class="sep"></span>
+            <button class="tool" data-cmd="table" title="Insert table">⊞</button>
+            <span class="table-tools" id="tableTools" hidden>
+              <button class="tool" data-cmd="addRow" title="Add row">+ Row</button>
+              <button class="tool" data-cmd="addCol" title="Add column">+ Col</button>
+              <button class="tool" data-cmd="delRow" title="Delete row">− Row</button>
+              <button class="tool" data-cmd="delCol" title="Delete column">− Col</button>
+              <button class="tool" data-cmd="delTable" title="Delete table" style="color:#C0281B">✕ Table</button>
+            </span>
+          </div>
+          <div class="page-wrap"><div class="page" id="page"></div></div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="taskbar" class="title-gradient">
+      <div class="brand"><span class="logo-slot" data-size="28"></span><span class="title-text">Lunapad</span></div>
+      <div class="tray"><span id="syncTray" title="Sync"></span><span id="clock"></span></div>
+      <button class="caption big" id="menuBtn" aria-label="Menu"></button>
+      <button class="start-btn" id="newBtn"><span class="plus">+</span>new</button>
+    </footer>
+  </div>
+</body>
+</html>

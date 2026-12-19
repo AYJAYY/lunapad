@@ -1,0 +1,592 @@
+[
+ {
+  "md": "Title\n# Head\n## Sub\n### Small\n- bullet\n1. one\n2. two\n☐ todo\n☑ done\n> quote\nplain",
+  "out": "Title\n# Head\n## Sub\n### Small\n- bullet\n1. one\n2. two\n☐ todo\n☑ done\n> quote\nplain",
+  "title": "Title",
+  "preview": "Head  Sub",
+  "doc": [
+   {
+    "text": "Title\nHead\nSub\nSmall\nbullet\none\ntwo\ntodo\ndone\nquote\nplain",
+    "paras": [
+     "Body",
+     "H1",
+     "H2",
+     "H3",
+     "Bullet",
+     "Numbered",
+     "Numbered",
+     "Check",
+     "Check+",
+     "Quote",
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "a **bold** *it* <u>under</u> ~~gone~~ `co*de` [site](https://x.y/a_b)",
+  "out": "a **bold** *it* <u>under</u> ~~gone~~ `co*de` [site](https://x.y/a_b)",
+  "title": "a bold it under gone co*de site",
+  "preview": "",
+  "doc": [
+   {
+    "text": "a bold it under gone co*de site",
+    "paras": [
+     "Body"
+    ],
+    "runs": [
+     [
+      2,
+      6,
+      "Bold",
+      null
+     ],
+     [
+      7,
+      9,
+      "Italic",
+      null
+     ],
+     [
+      10,
+      15,
+      "Underline",
+      null
+     ],
+     [
+      16,
+      20,
+      "Strike",
+      null
+     ],
+     [
+      21,
+      26,
+      "Code",
+      null
+     ],
+     [
+      27,
+      31,
+      "Link",
+      "https://x.y/a_b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "md": "**bold *both*** after",
+  "out": "**bold *both*** after",
+  "title": "bold both after",
+  "preview": "",
+  "doc": [
+   {
+    "text": "bold both after",
+    "paras": [
+     "Body"
+    ],
+    "runs": [
+     [
+      0,
+      9,
+      "Bold",
+      null
+     ],
+     [
+      5,
+      9,
+      "Italic",
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "md": "Trip\n| A | B |\n| --- | --- |\n| 1 | **2** |\nafter",
+  "out": "Trip\n| A | B |\n| --- | --- |\n| 1 | **2** |\nafter",
+  "title": "Trip",
+  "preview": "A  B  1  2",
+  "doc": [
+   {
+    "text": "Trip",
+    "paras": [
+     "Body"
+    ],
+    "runs": []
+   },
+   {
+    "rows": [
+     [
+      {
+       "text": "A",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      },
+      {
+       "text": "B",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      }
+     ],
+     [
+      {
+       "text": "1",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      },
+      {
+       "text": "2",
+       "paras": [
+        "Body"
+       ],
+       "runs": [
+        [
+         0,
+         1,
+         "Bold",
+         null
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "text": "after",
+    "paras": [
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "2\\*3 = 6, snake_case, \\# not a heading",
+  "out": "2\\*3 = 6, snake\\_case, # not a heading",
+  "title": "2*3 = 6, snake_case, # not a heading",
+  "preview": "",
+  "doc": [
+   {
+    "text": "2*3 = 6, snake_case, # not a heading",
+    "paras": [
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "\\- not a list\n1\\. not numbered\n\\> not a quote\n\\| not a table",
+  "out": "\\- not a list\n1\\. not numbered\n\\> not a quote\n\\| not a table",
+  "title": "- not a list",
+  "preview": "1. not numbered  > not a quote",
+  "doc": [
+   {
+    "text": "- not a list\n1. not numbered\n> not a quote\n| not a table",
+    "paras": [
+     "Body",
+     "Body",
+     "Body",
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "- [ ] github task\n- [x] done task\n* star bullet\n+ plus bullet",
+  "out": "☐ github task\n☑ done task\n- star bullet\n- plus bullet",
+  "title": "github task",
+  "preview": "done task  star bullet",
+  "doc": [
+   {
+    "text": "github task\ndone task\nstar bullet\nplus bullet",
+    "paras": [
+     "Check",
+     "Check+",
+     "Bullet",
+     "Bullet"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "_under_ word and mid_word_stays and __double__",
+  "out": "*under* word and mid\\_word\\_stays and *\\_double*\\_",
+  "title": "under word and mid_word_stays and _double_",
+  "preview": "",
+  "doc": [
+   {
+    "text": "under word and mid_word_stays and _double_",
+    "paras": [
+     "Body"
+    ],
+    "runs": [
+     [
+      0,
+      5,
+      "Italic",
+      null
+     ],
+     [
+      34,
+      41,
+      "Italic",
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "md": "unclosed **bold and *star and `tick",
+  "out": "unclosed \\*\\*bold and \\*star and \\`tick",
+  "title": "unclosed **bold and *star and `tick",
+  "preview": "",
+  "doc": [
+   {
+    "text": "unclosed **bold and *star and `tick",
+    "paras": [
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "[**bold link**](https://example.com/a\\)b) and [empty]() and [no close",
+  "out": "[**bold link**](https://example.com/a\\)b) and [empty]() and \\[no close",
+  "title": "bold link and empty and [no close",
+  "preview": "",
+  "doc": [
+   {
+    "text": "bold link and empty and [no close",
+    "paras": [
+     "Body"
+    ],
+    "runs": [
+     [
+      0,
+      9,
+      "Bold",
+      null
+     ],
+     [
+      0,
+      9,
+      "Link",
+      "https://example.com/a)b"
+     ],
+     [
+      14,
+      19,
+      "Link",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "md": "`a \\` b` then `\\\\`",
+  "out": "`a \\` b` then `\\\\`",
+  "title": "a ` b then \\",
+  "preview": "",
+  "doc": [
+   {
+    "text": "a ` b then \\",
+    "paras": [
+     "Body"
+    ],
+    "runs": [
+     [
+      0,
+      5,
+      "Code",
+      null
+     ],
+     [
+      11,
+      12,
+      "Code",
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "md": "| a\\|b | c |\n|:---|---:|\n| only one |\n| x | y | z |",
+  "out": "\n| a\\|b | c |\n| --- | --- |\n| only one |  |\n| x | y |\n",
+  "title": "a|b  c",
+  "preview": "only one  x  y  z",
+  "doc": [
+   {
+    "text": "",
+    "paras": [
+     "Body"
+    ],
+    "runs": []
+   },
+   {
+    "rows": [
+     [
+      {
+       "text": "a|b",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      },
+      {
+       "text": "c",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      }
+     ],
+     [
+      {
+       "text": "only one",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      },
+      {
+       "text": "",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      }
+     ],
+     [
+      {
+       "text": "x",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      },
+      {
+       "text": "y",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      }
+     ]
+    ]
+   },
+   {
+    "text": "",
+    "paras": [
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "Windows line\r\nendings\r\nhere",
+  "out": "Windows line\nendings\nhere",
+  "title": "Windows line",
+  "preview": "endings  here",
+  "doc": [
+   {
+    "text": "Windows line\nendings\nhere",
+    "paras": [
+     "Body",
+     "Body",
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "# **Bold heading** with *it*\n>\n> \n3. three\n4. four",
+  "out": "# **Bold heading** with *it*\n> \n> \n1. three\n2. four",
+  "title": "Bold heading with it",
+  "preview": "three  four",
+  "doc": [
+   {
+    "text": "Bold heading with it\n\n\nthree\nfour",
+    "paras": [
+     "H1",
+     "Quote",
+     "Quote",
+     "Numbered",
+     "Numbered"
+    ],
+    "runs": [
+     [
+      0,
+      12,
+      "Bold",
+      null
+     ],
+     [
+      18,
+      20,
+      "Italic",
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "md": "Émoji 🌙 and ünïcödé *ital🌙ic* ~~strike~~",
+  "out": "Émoji 🌙 and ünïcödé *ital🌙ic* ~~strike~~",
+  "title": "Émoji 🌙 and ünïcödé ital🌙ic strike",
+  "preview": "",
+  "doc": [
+   {
+    "text": "Émoji 🌙 and ünïcödé ital🌙ic strike",
+    "paras": [
+     "Body"
+    ],
+    "runs": [
+     [
+      21,
+      29,
+      "Italic",
+      null
+     ],
+     [
+      30,
+      36,
+      "Strike",
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "md": "<u>under **both**</u> plain <u>unclosed",
+  "out": "<u>under **both**</u> plain \\<u>unclosed",
+  "title": "under both plain <u>unclosed",
+  "preview": "",
+  "doc": [
+   {
+    "text": "under both plain <u>unclosed",
+    "paras": [
+     "Body"
+    ],
+    "runs": [
+     [
+      0,
+      10,
+      "Underline",
+      null
+     ],
+     [
+      6,
+      10,
+      "Bold",
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "md": "",
+  "out": "",
+  "title": "New note",
+  "preview": "",
+  "doc": [
+   {
+    "text": "",
+    "paras": [
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "\n\n",
+  "out": "\n\n",
+  "title": "New note",
+  "preview": "",
+  "doc": [
+   {
+    "text": "\n\n",
+    "paras": [
+     "Body",
+     "Body",
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "Note\n\n| H |\n| --- |",
+  "out": "Note\n\n| H |\n| --- |\n",
+  "title": "Note",
+  "preview": "H",
+  "doc": [
+   {
+    "text": "Note\n",
+    "paras": [
+     "Body",
+     "Body"
+    ],
+    "runs": []
+   },
+   {
+    "rows": [
+     [
+      {
+       "text": "H",
+       "paras": [
+        "Body"
+       ],
+       "runs": []
+      }
+     ]
+    ]
+   },
+   {
+    "text": "",
+    "paras": [
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ },
+ {
+  "md": "#nospace ##also\n####### seven\n12345678901. too long",
+  "out": "#nospace ##also\n####### seven\n12345678901. too long",
+  "title": "#nospace ##also",
+  "preview": "####### seven  12345678901. too long",
+  "doc": [
+   {
+    "text": "#nospace ##also\n####### seven\n12345678901. too long",
+    "paras": [
+     "Body",
+     "Body",
+     "Body"
+    ],
+    "runs": []
+   }
+  ]
+ }
+]
