@@ -2,6 +2,15 @@
 
 A fast, simple notes app for Android, dressed in the Windows XP "Luna" look.
 
+<p align="center">
+  <img src="docs/screenshots/list-light.png" width="200" alt="Note list, light theme">
+  <img src="docs/screenshots/editor-light.png" width="200" alt="Editor with headings, bullets and checklist, light theme">
+  <img src="docs/screenshots/list-dark.png" width="200" alt="Note list, dark theme">
+  <img src="docs/screenshots/editor-dark.png" width="200" alt="Checklist in the editor, dark theme">
+</p>
+
+<p align="center"><a href="https://github.com/AYJAYY/lunapad/releases/latest"><b>Download the latest APK</b></a></p>
+
 - **Instant search** over every note (SQLite full-text search)
 - **Pinned + recent**, no folders to manage
 - **The first line is the title**, shown large
