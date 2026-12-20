@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -25,6 +26,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.TextStyle
@@ -44,6 +49,7 @@ fun XpButton(
     active: Boolean = false, compact: Boolean = false, default: Boolean = false, enabled: Boolean = true,
     /** Destructive action: red text, as on XP's warning prompts. */
     danger: Boolean = false,
+    icon: ToolIcon? = null,
 ) {
     val c = Luna.colors
     val shape = RoundedCornerShape(3.dp)
@@ -84,7 +90,11 @@ fun XpButton(
             .padding(horizontal = if (compact) 9.dp else 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = TextStyle(color = when { !enabled -> c.textSecondary.copy(alpha = 0.6f); danger -> if (c.dark) Color(0xFFFF8A80) else Color(0xFFC0281B); else -> c.buttonText }, fontWeight = if (danger) FontWeight.Bold else FontWeight.Normal, fontSize = if (compact) 12.sp else 14.sp), maxLines = 1)
+        val textColor = when { !enabled -> c.textSecondary.copy(alpha = 0.6f); danger -> if (c.dark) Color(0xFFFF8A80) else Color(0xFFC0281B); else -> c.buttonText }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (icon != null) ToolIconGlyph(icon, c.buttonText, size = 18.dp)
+            Text(label, style = TextStyle(color = textColor, fontWeight = if (danger) FontWeight.Bold else FontWeight.Normal, fontSize = if (compact) 12.sp else 14.sp), maxLines = 1)
+        }
     }
 }
 
@@ -269,6 +279,31 @@ fun RowScope.XpToolbarButton(label: String, onClick: () -> Unit, style: TextStyl
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = style.copy(fontSize = 18.sp, color = if (enabled) c.text else c.textSecondary.copy(alpha = 0.45f)))
+    }
+}
+
+/** A toolbar button showing one of the drawn [ToolIcon]s. */
+@Composable
+fun RowScope.XpToolbarButton(icon: ToolIcon, description: String, onClick: () -> Unit, enabled: Boolean = true, active: Boolean = false) {
+    val c = Luna.colors
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val shape = RoundedCornerShape(3.dp)
+    Box(
+        Modifier.weight(1f).height(36.dp).padding(horizontal = 1.dp, vertical = 2.dp)
+            .clip(shape)
+            .then(
+                when {
+                    pressed -> Modifier.background(c.toolHotFill).border(1.dp, c.toolHotBorder, shape)
+                    active && enabled -> Modifier.background(c.toolHotFill.copy(alpha = if (c.dark) 0.55f else 0.6f)).border(1.dp, c.toolHotBorder, shape)
+                    else -> Modifier
+                }
+            )
+            .semantics { contentDescription = description; role = Role.Button }
+            .clickable(source, null, enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        ToolIconGlyph(icon, if (enabled) c.text else c.textSecondary.copy(alpha = 0.45f), Modifier.alpha(if (enabled) 1f else 0.6f))
     }
 }
 

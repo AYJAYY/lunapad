@@ -387,25 +387,25 @@ private fun FormatBar(
         Column(Modifier.navigationBarsPadding().padding(vertical = 3.dp)) {
             Band {
                 XpGrip()
-                XpToolbarButton("↶", onUndo, enabled = canUndo)
-                XpToolbarButton("↷", onRedo, enabled = canRedo)
+                XpToolbarButton(ToolIcon.Undo, "Undo", onUndo, enabled = canUndo)
+                XpToolbarButton(ToolIcon.Redo, "Redo", onRedo, enabled = canRedo)
                 XpSeparator()
                 XpToolbarButton("B", { onInline(InlineStyle.Bold) }, TextStyle(fontWeight = FontWeight.Bold), hasFocus, InlineStyle.Bold in active)
                 XpToolbarButton("I", { onInline(InlineStyle.Italic) }, TextStyle(fontStyle = FontStyle.Italic, fontFamily = FontFamily.Serif), hasFocus, InlineStyle.Italic in active)
                 XpToolbarButton("U", { onInline(InlineStyle.Underline) }, TextStyle(textDecoration = TextDecoration.Underline), hasFocus, InlineStyle.Underline in active)
                 XpToolbarButton("S", { onInline(InlineStyle.Strike) }, TextStyle(textDecoration = TextDecoration.LineThrough), hasFocus, InlineStyle.Strike in active)
-                XpToolbarButton("‹›", { onInline(InlineStyle.Code) }, TextStyle(fontFamily = FontFamily.Monospace), hasFocus, InlineStyle.Code in active)
+                XpToolbarButton(ToolIcon.Code, "Code", { onInline(InlineStyle.Code) }, hasFocus, InlineStyle.Code in active)
             }
             Band {
                 XpGrip()
                 val level = when (kind) { ParaKind.H1 -> "H1"; ParaKind.H2 -> "H2"; ParaKind.H3 -> "H3"; else -> "H" }
                 XpToolbarButton(level, onHeading, TextStyle(fontWeight = FontWeight.Bold), inText, kind?.isHeading == true)
-                XpToolbarButton("•", { onKind(ParaKind.Bullet) }, enabled = inText, active = kind == ParaKind.Bullet)
-                XpToolbarButton("1.", { onKind(ParaKind.Numbered) }, TextStyle(fontWeight = FontWeight.Bold), inText, kind == ParaKind.Numbered)
-                XpToolbarButton("☐", { onKind(ParaKind.Check) }, enabled = inText, active = kind == ParaKind.Check)
-                XpToolbarButton("❝", { onKind(ParaKind.Quote) }, enabled = inText, active = kind == ParaKind.Quote)
+                XpToolbarButton(ToolIcon.Bullet, "Bulleted list", { onKind(ParaKind.Bullet) }, inText, kind == ParaKind.Bullet)
+                XpToolbarButton(ToolIcon.Numbered, "Numbered list", { onKind(ParaKind.Numbered) }, inText, kind == ParaKind.Numbered)
+                XpToolbarButton(ToolIcon.Check, "Checklist", { onKind(ParaKind.Check) }, inText, kind == ParaKind.Check)
+                XpToolbarButton(ToolIcon.Quote, "Quote", { onKind(ParaKind.Quote) }, inText, kind == ParaKind.Quote)
                 XpSeparator()
-                XpToolbarButton("⊞", onTable, enabled = inText)
+                XpToolbarButton(ToolIcon.Table, "Insert table", onTable, enabled = inText)
             }
         }
     }

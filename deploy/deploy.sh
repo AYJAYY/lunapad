@@ -6,9 +6,11 @@
 set -euo pipefail
 HOST="${1:?usage: deploy/deploy.sh user@host [port]}"
 PORT="${2:-22}"
+# Another ssh client if needed, e.g. in Git Bash on Windows: SSH=/c/Windows/System32/OpenSSH/ssh.exe
+SSH="${SSH:-ssh}"
 cd "$(dirname "$0")/.."
 tar czf - server/package.json server/package-lock.json server/src server/scripts web shared \
-  | ssh -p "$PORT" "$HOST" 'set -e
+  | "$SSH" -p "$PORT" "$HOST" 'set -e
       tar xzf - -C /opt/lunapad
       cd /opt/lunapad/server && npm ci --omit=dev --no-audit --no-fund --loglevel=error
       sudo systemctl restart lunapad

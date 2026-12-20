@@ -1,5 +1,6 @@
 package com.lunapad.ui.editor
 
+import com.lunapad.ui.theme.ToolIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -40,11 +41,11 @@ fun TableView(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                XpButton("+ Row", { onOp(TableOp.AddRow) }, compact = true)
-                XpButton("+ Column", { onOp(TableOp.AddColumn) }, compact = true)
-                XpButton("− Row", { onOp(TableOp.RemoveRow) }, compact = true)
-                XpButton("− Column", { onOp(TableOp.RemoveColumn) }, compact = true)
-                XpButton("Delete table", { onOp(TableOp.Delete) }, compact = true, danger = true)
+                XpButton("Row", { onOp(TableOp.AddRow) }, compact = true, icon = ToolIcon.AddRow)
+                XpButton("Column", { onOp(TableOp.AddColumn) }, compact = true, icon = ToolIcon.AddColumn)
+                XpButton("Row", { onOp(TableOp.RemoveRow) }, compact = true, icon = ToolIcon.RemoveRow)
+                XpButton("Column", { onOp(TableOp.RemoveColumn) }, compact = true, icon = ToolIcon.RemoveColumn)
+                XpButton("Table", { onOp(TableOp.Delete) }, compact = true, danger = true, icon = ToolIcon.DeleteTable)
             }
         }
         Column(Modifier.fillMaxWidth().border(1.dp, c.fieldBorder)) {

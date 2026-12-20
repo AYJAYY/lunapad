@@ -57,29 +57,29 @@
           </div>
           <div class="toolbar" id="toolbar">
             <span class="grip"></span>
-            <button class="tool" data-cmd="undo" title="Undo (Ctrl+Z)">↶</button>
-            <button class="tool" data-cmd="redo" title="Redo (Ctrl+Y)">↷</button>
+            <button class="tool" data-cmd="undo" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+            <button class="tool" data-cmd="redo" data-icon="redo" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
             <span class="sep"></span>
             <button class="tool b" data-cmd="Bold" title="Bold (Ctrl+B)">B</button>
             <button class="tool i" data-cmd="Italic" title="Italic (Ctrl+I)">I</button>
             <button class="tool u" data-cmd="Underline" title="Underline (Ctrl+U)">U</button>
             <button class="tool s" data-cmd="Strike" title="Strikethrough">S</button>
-            <button class="tool code" data-cmd="Code" title="Code">‹›</button>
-            <button class="tool" data-cmd="link" title="Link (Ctrl+K)">🔗</button>
+            <button class="tool" data-cmd="Code" data-icon="code" title="Code" aria-label="Code"></button>
+            <button class="tool" data-cmd="link" data-icon="link" title="Link (Ctrl+K)" aria-label="Link"></button>
             <span class="sep"></span>
             <button class="tool b" data-cmd="heading" title="Heading">H</button>
-            <button class="tool" data-cmd="Bullet" title="Bulleted list">•</button>
-            <button class="tool b" data-cmd="Numbered" title="Numbered list">1.</button>
-            <button class="tool" data-cmd="Check" title="Checklist">☐</button>
-            <button class="tool" data-cmd="Quote" title="Quote">❝</button>
+            <button class="tool" data-cmd="Bullet" data-icon="bullet" title="Bulleted list" aria-label="Bulleted list"></button>
+            <button class="tool" data-cmd="Numbered" data-icon="numbered" title="Numbered list" aria-label="Numbered list"></button>
+            <button class="tool" data-cmd="Check" data-icon="check" title="Checklist" aria-label="Checklist"></button>
+            <button class="tool" data-cmd="Quote" data-icon="quote" title="Quote" aria-label="Quote"></button>
             <span class="sep"></span>
-            <button class="tool" data-cmd="table" title="Insert table">⊞</button>
+            <button class="tool" data-cmd="table" data-icon="table" title="Insert table" aria-label="Insert table"></button>
             <span class="table-tools" id="tableTools" hidden>
-              <button class="tool" data-cmd="addRow" title="Add row">+ Row</button>
-              <button class="tool" data-cmd="addCol" title="Add column">+ Col</button>
-              <button class="tool" data-cmd="delRow" title="Delete row">− Row</button>
-              <button class="tool" data-cmd="delCol" title="Delete column">− Col</button>
-              <button class="tool" data-cmd="delTable" title="Delete table" style="color:#C0281B">✕ Table</button>
+              <button class="tool labeled" data-cmd="addRow" data-icon="addRow" title="Add row"><span>Row</span></button>
+              <button class="tool labeled" data-cmd="addCol" data-icon="addCol" title="Add column"><span>Column</span></button>
+              <button class="tool labeled" data-cmd="delRow" data-icon="delRow" title="Delete row"><span>Row</span></button>
+              <button class="tool labeled" data-cmd="delCol" data-icon="delCol" title="Delete column"><span>Column</span></button>
+              <button class="tool labeled" data-cmd="delTable" data-icon="delTable" title="Delete table"><span>Table</span></button>
             </span>
           </div>
           <div class="page-wrap"><div class="page" id="page"></div></div>
@@ -88,10 +88,11 @@
     </main>
 
     <footer id="taskbar" class="title-gradient">
+      <button class="start-btn" id="newBtn" title="New note (Alt+N)"><span class="plus">+</span>new</button>
+      <button class="caption big" id="menuBtn" aria-label="Menu" title="Start menu"></button>
+      <button class="task-btn active" id="taskBtn" title="Lunapad"><span class="logo-slot" data-size="18"></span><span class="label" id="taskLabel">Lunapad</span></button>
       <div class="brand"><span class="logo-slot" data-size="28"></span><span class="title-text">Lunapad</span></div>
       <div class="tray"><span id="syncTray" title="Sync"></span><span id="clock"></span></div>
-      <button class="caption big" id="menuBtn" aria-label="Menu"></button>
-      <button class="start-btn" id="newBtn"><span class="plus">+</span>new</button>
     </footer>
   </div>
 </body>

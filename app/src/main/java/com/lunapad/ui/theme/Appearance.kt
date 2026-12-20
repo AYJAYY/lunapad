@@ -14,7 +14,7 @@ enum class Scheme(val label: String, val wallpaper: Wallpaper) {
 }
 
 enum class Wallpaper(val label: String) {
-    Hill("Green Hill"), Autumn("Harvest"), Azure("Azure"), Night("Moonrise"), None("(None)")
+    Hill("Coastline"), Autumn("Harvest"), Azure("Still Water"), Night("Midnight"), None("(None)")
 }
 
 /** What Display Properties controls. */

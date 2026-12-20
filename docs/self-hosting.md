@@ -49,6 +49,29 @@ sudo certbot --nginx -d your.domain
 Open `https://your.domain`, sign in, and in the Android app use **Start → Synchronize…**.
 Build the app with `lunapad.googleClientId` and `lunapad.syncUrl` in `local.properties`.
 
+## Updating
+
+From your computer, in the repo (after `git pull`):
+
+```sh
+deploy/deploy.sh user@host [ssh-port]
+# Git Bash on Windows, with your key in the Windows ssh-agent:
+SSH=/c/Windows/System32/OpenSSH/ssh.exe deploy/deploy.sh user@host [ssh-port]
+```
+
+It copies `server/`, `web/` and `shared/` to `/opt/lunapad`, installs packages and restarts the service.
+Your notes, settings and backups are not touched. Without `--allow-restart` at setup it needs a terminal
+for the sudo password: then copy the files the same way and run `sudo systemctl restart lunapad` on the server.
+
+Or on the server itself, from a fresh copy of the repo:
+
+```sh
+git clone https://github.com/AYJAYY/lunapad.git ~/lunapad-src   # or: cd ~/lunapad-src && git pull
+cp -r ~/lunapad-src/server/src ~/lunapad-src/server/scripts ~/lunapad-src/server/package*.json /opt/lunapad/server/
+cp -r ~/lunapad-src/web ~/lunapad-src/shared /opt/lunapad/
+cd /opt/lunapad/server && npm ci --omit=dev && sudo systemctl restart lunapad
+```
+
 ## Looking after it
 
 - Logs: `journalctl -u lunapad -f`

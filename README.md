@@ -3,10 +3,10 @@
 A fast, simple notes app for Android and the web, dressed in the Windows XP "Luna" look.
 
 <p align="center">
-  <img src="docs/screenshots/list-blue.png" width="180" alt="Note list in Blue, over the Green Hill wallpaper">
+  <img src="docs/screenshots/list-blue.png" width="180" alt="Note list in Blue, over the Coastline wallpaper">
   <img src="docs/screenshots/list-olive.png" width="180" alt="Note list in Olive Green, over the Harvest wallpaper">
   <img src="docs/screenshots/list-silver.png" width="180" alt="Note list in Silver, over the Azure wallpaper">
-  <img src="docs/screenshots/list-noir.png" width="180" alt="Note list in Royale Noir, over the Moonrise wallpaper">
+  <img src="docs/screenshots/list-noir.png" width="180" alt="Note list in Royale Noir, over the Midnight wallpaper">
 </p>
 <p align="center">
   <img src="docs/screenshots/editor-blue.png" width="180" alt="Editor with headings, bullets and a checklist">
@@ -24,7 +24,7 @@ A fast, simple notes app for Android and the web, dressed in the Windows XP "Lun
 - **Plain Markdown under the hood**: notes are saved as Markdown, so search, backups and *Share as Markdown* stay portable. *Share as text* sends a clean copy.
 - **Undo / redo**, autosave, swipe to pin or delete (with undo)
 - **Export / import** a JSON backup
-- **Four XP colour schemes**: Blue, Olive Green, Silver and Royale Noir, each with its own desktop wallpaper behind your notes (original paintings, rendered by `tools/wallpapers/render.py`, in portrait and landscape), picked in a *Display Properties* dialog
+- **Four XP colour schemes**: Blue, Olive Green, Silver and Royale Noir, each with its own desktop wallpaper behind your notes (original paintings, in portrait and landscape), picked in a *Display Properties* dialog
 - **The whole XP kit**: a Start-menu style main menu, XP buttons, scrollbars, message boxes, an About box and a brief start-up screen (can be turned off)
 - Quick Settings tile and launcher shortcut for a new note
 - **Optional sync and a web app**: sign in with Google to keep notes the same on every device and edit them in a browser, on a server you run yourself (see below). Without signing in, nothing leaves the phone.
@@ -72,6 +72,6 @@ The server: `cd server && npm install && npm test`, and `DEV_LOGIN=1 npm start` 
 - `server/`: the sync server (Express + SQLite), with tests
 - `web/`: the web app (no build step); `web/js/codec.js` is a port of the Markdown codec, checked against the Kotlin one with the shared cases in `shared/codec-cases.json`
 - `deploy/`: systemd units, an nginx site and a deploy script
-- `tools/wallpapers/`: the script that renders the wallpapers (`python tools/wallpapers/render.py`, needs numpy and Pillow)
+- `tools/wallpapers/`: `import.py` swaps in your own wallpaper pictures; `render.py` painted the earlier ones (running it overwrites the current set) (`python tools/wallpapers/import.py hill picture.png`), needs Pillow
 
 Windows XP is a trademark of Microsoft. Lunapad is an independent project inspired by its look; it contains no Microsoft code or assets.

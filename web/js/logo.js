@@ -75,3 +75,17 @@ export function faviconHref() {
     .replaceAll('var(--title-edge)', '#0031A8').replaceAll('var(--accent)', '#1F5FD6');
   return 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
 }
+
+/** Start menu: a document with a green plus. */
+export const newNoteIcon = `<svg viewBox="0 0 26 26" aria-hidden="true">
+  <path d="M3 2h12l5 5v17H3z" fill="#fff" stroke="#7C8396"/><path d="M15 2v5h5" fill="#E8ECF4" stroke="#7C8396"/>
+  <path d="M6 11h10M6 14.5h10M6 18h6" stroke="var(--accent)" stroke-opacity=".6" stroke-width="1.4"/>
+  <circle cx="19" cy="19" r="6" fill="#3A9A3A" stroke="#1E6B1E"/><path d="M19 15.6v6.8M15.6 19h6.8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+</svg>`;
+
+/** Start menu: Display Properties, a little monitor showing a wallpaper. */
+export const displayIcon = `<svg viewBox="0 0 26 26" aria-hidden="true">
+  <rect x="2" y="3" width="22" height="16" rx="2" fill="#D9D6CC" stroke="#6E6A60"/>
+  <rect x="4" y="5" width="18" height="12" fill="#5C9CEB"/><path d="M4 17v-4c4-3 9-3 18 0v4z" fill="#58A33C"/>
+  <path d="M10 19h6l1 4H9z" fill="#BDB9AE" stroke="#6E6A60"/>
+</svg>`;

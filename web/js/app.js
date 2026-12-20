@@ -1,13 +1,14 @@
 import { Store, matches } from './store.js';
 import { Editor } from './editor.js';
 import { titleOf, previewOf } from './codec.js';
-import { logoSvg, docIcon, pinIcon, closeGlyph, menuGlyph, backGlyph, messageIcon, syncIcon, faviconHref } from './logo.js';
+import { toolIcon } from './icons.js';
+import { logoSvg, docIcon, pinIcon, closeGlyph, menuGlyph, backGlyph, messageIcon, syncIcon, faviconHref, newNoteIcon, displayIcon } from './logo.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const SCHEMES = [['Blue', 'Blue'], ['OliveGreen', 'Olive Green'], ['Silver', 'Silver'], ['RoyaleNoir', 'Royale Noir']];
-const WALLPAPERS = [['Hill', 'Green Hill'], ['Autumn', 'Harvest'], ['Azure', 'Azure'], ['Night', 'Moonrise'], ['None', '(None)']];
+const WALLPAPERS = [['Hill', 'Coastline'], ['Autumn', 'Harvest'], ['Azure', 'Still Water'], ['Night', 'Midnight'], ['None', '(None)']];
 const PAIRED = { Blue: 'Hill', OliveGreen: 'Autumn', Silver: 'Azure', RoyaleNoir: 'Night' };
 const THEME_COLOR = { Blue: '#0054E3', OliveGreen: '#889F60', Silver: '#C0C0D2', RoyaleNoir: '#121212' };
 
@@ -156,6 +157,7 @@ function updateWindow() {
   const md = editor.saved;
   $('winTitle').textContent = `${titleOf(md)} - Lunapad`;
   document.title = `${titleOf(md)} - Lunapad`;
+  setTask(`${titleOf(md)} - Lunapad`);
   $('pinBtn').textContent = n?.pinned ? 'Pinned' : 'Pin';
   $('pinBtn').classList.toggle('active', !!n?.pinned);
   $('pinBtn').disabled = !n;
@@ -183,6 +185,7 @@ function closeNote({ fromHistory = false } = {}) {
   $('editorWin').hidden = true; $('emptyHint').hidden = false;
   document.body.classList.remove('editing');
   document.title = 'Lunapad';
+  setTask('Lunapad');
   renderList();
   if (!fromHistory && history.state?.note) history.back();
 }
@@ -201,7 +204,15 @@ window.addEventListener('popstate', (e) => {
   else if (e.state.note !== openId) openNote(e.state.note);
 });
 
-function newNote() { openNote(crypto.randomUUID(), { isNew: true }); }
+function newNote() { restore(); openNote(crypto.randomUUID(), { isNew: true }); }
+
+// The taskbar button for the Lunapad window: shows what's open; clicking minimises or restores, as in XP.
+function setTask(label) { $('taskLabel').textContent = label; $('taskBtn').title = label; }
+function restore() { document.body.classList.remove('minimized'); $('taskBtn').classList.add('active'); }
+function toggleMinimized() {
+  if (document.body.classList.contains('minimized')) restore();
+  else { if (openId) { editor.flush(); saveOpen(); } document.body.classList.add('minimized'); $('taskBtn').classList.remove('active'); }
+}
 
 function refreshToolbar() {
   const st = editor.state();
@@ -250,6 +261,7 @@ function setupEditor() {
     else editor.table(cmd);
     refreshToolbar();
   });
+  for (const b of document.querySelectorAll('#toolbar [data-icon]')) b.insertAdjacentHTML('afterbegin', toolIcon(b.dataset.icon));
   $('closeBtn').innerHTML = closeGlyph;
   $('closeBtn').onclick = () => closeNote();
   $('backBtn').innerHTML = backGlyph;
@@ -277,6 +289,7 @@ function tick() { $('clock').textContent = new Date().toLocaleTimeString([], { h
 // ---------------------------------------------------------------- Start menu
 
 function startMenu() {
+  restore();
   if (document.querySelector('.overlay')) { document.querySelector('.overlay').remove(); return; }
   const o = document.createElement('div');
   o.className = 'overlay';
@@ -285,13 +298,13 @@ function startMenu() {
     <div class="orange"></div>
     <div class="cols">
       <div class="left">
-        <button class="item bold" data-act="new"><span class="ico">📝</span>New note</button>
+        <button class="item bold" data-act="new"><span class="ico">${newNoteIcon}</span>New note</button>
         <div class="rule"></div>
         <button class="item" data-act="sync"><span class="ico">${syncIcon('ok')}</span><span>Synchronize now<small>${store.lastSynced ? 'Last: ' + new Date(store.lastSynced).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Not yet'}</small></span></button>
       </div>
       <div class="right">
-        <button class="item" data-act="display"><span class="ico">🖥️</span>Display Properties</button>
-        <button class="item" data-act="about"><span class="ico">ℹ️</span>About Lunapad</button>
+        <button class="item" data-act="display"><span class="ico">${displayIcon}</span>Display Properties</button>
+        <button class="item" data-act="about"><span class="ico">${messageIcon('info')}</span>About Lunapad</button>
       </div>
     </div>
     <footer>
@@ -435,6 +448,7 @@ function start(email) {
   store.addEventListener('signedout', () => location.reload());
   $('newBtn').onclick = newNote;
   $('menuBtn').onclick = startMenu;
+  $('taskBtn').onclick = toggleMinimized;
   $('syncTray').onclick = () => store.sync();
   renderList(); renderTray(); tick();
   setInterval(tick, 15_000);
