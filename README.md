@@ -5,7 +5,7 @@ A fast, simple notes app for Android and the web, dressed in the Windows XP "Lun
 <p align="center">
   <img src="docs/screenshots/list-blue.png" width="180" alt="Note list in Blue, over the Coastline wallpaper">
   <img src="docs/screenshots/list-olive.png" width="180" alt="Note list in Olive Green, over the Harvest wallpaper">
-  <img src="docs/screenshots/list-silver.png" width="180" alt="Note list in Silver, over the Azure wallpaper">
+  <img src="docs/screenshots/list-silver.png" width="180" alt="Note list in Silver, over the Still Water wallpaper">
   <img src="docs/screenshots/list-noir.png" width="180" alt="Note list in Royale Noir, over the Midnight wallpaper">
 </p>
 <p align="center">
